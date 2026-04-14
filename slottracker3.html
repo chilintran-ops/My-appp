@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Slot Tracker"/>
+<title>Slot Tracker</title>
+<style>
+:root{
+  --color-background-primary:#ffffff;
+  --color-background-secondary:#f5f5f4;
+  --color-text-primary:#1c1917;
+  --color-text-secondary:#78716c;
+  --color-text-tertiary:#a8a29e;
+  --color-border-primary:#e7e5e4;
+  --color-border-secondary:#d6d3d1;
+  --color-border-tertiary:#e7e5e4;
+  --border-radius-sm:6px;
+  --border-radius-md:10px;
+  --border-radius-lg:14px;
+  --font-sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --color-background-primary:#1c1917;
+    --color-background-secondary:#292524;
+    --color-text-primary:#fafaf9;
+    --color-text-secondary:#a8a29e;
+    --color-text-tertiary:#78716c;
+    --color-border-primary:#44403c;
+    --color-border-secondary:#57534e;
+    --color-border-tertiary:#44403c;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{height:100%}
+body{font-family:var(--font-sans);background:var(--color-background-secondary);height:100%;overflow:hidden}
+#app{max-width:430px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--color-background-secondary)}
+.pages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom)}
+.page{display:none;flex-direction:column;gap:11px;padding:14px 14px 20px}
+.page.active{display:flex}
+.tab-bar{flex-shrink:0;display:flex;border-top:0.5px solid var(--color-border-tertiary);background:var(--color-background-primary);padding:6px 0 calc(6px + env(safe-area-inset-bottom));safe-area-inset-bottom:env(safe-area-inset-bottom)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 0}
+.tab-label{font-size:9px;color:var(--color-text-tertiary);font-weight:500}
+.tab.active .tab-label{color:var(--color-text-primary)}
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:4px 0 2px}
+.top-bar h1{font-size:20px;font-weight:600;color:var(--color-text-primary)}
+.badge{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px}
+.badge.live{background:#fee2e2;color:#991b1b}
+.badge.idle{background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:.9rem 1.1rem}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stat{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:11px 13px}
+.stat label{font-size:11px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:3px}
+.stat .val{font-size:19px;font-weight:500;color:var(--color-text-primary)}
+.stat .val.pos{color:#0f6e56}.stat .val.neg{color:#993c1d}
+.sec-label{font-size:11px;font-weight:600;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.07em;margin-bottom:9px}
+.btn-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.btn-grid-5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.rbtn{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 4px;font-size:13px;font-weight:500;color:var(--color-text-primary);cursor:pointer;text-align:center;transition:background .1s;-webkit-user-select:none}
+.rbtn.active-start{border-color:#1d9e75;background:#e1f5ee;color:#085041}
+.rbtn.sm{padding:9px 2px;font-size:12px}
+.custom-row{display:flex;gap:7px;margin-top:7px}
+.custom-row input{flex:1;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 11px;font-size:14px;background:var(--color-background-primary);color:var(--color-text-primary)}
+.custom-row button{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 13px;background:var(--color-background-primary);color:var(--color-text-primary);font-size:13px;cursor:pointer}
+.loc-bar{display:flex;align-items:center;gap:8px;padding:8px 13px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-secondary)}
+.loc-text{font-size:12px;color:var(--color-text-secondary);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer{font-size:96px;font-weight:300;letter-spacing:-.02em;color:var(--color-text-primary);text-align:center;padding:0;line-height:1}
+.primary-btn{width:100%;padding:13px;border-radius:var(--border-radius-lg);border:none;font-size:15px;font-weight:500;cursor:pointer;transition:transform .1s,opacity .1s;-webkit-user-select:none}
+.primary-btn:active{transform:scale(.98);opacity:.85}
+.btn-start{background:#1d9e75;color:#fff}.btn-end{background:#d85a30;color:#fff}
+.hist-list{display:flex;flex-direction:column}
+.hist-item{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.hist-item:last-child{border-bottom:none}
+.hist-time{color:var(--color-text-tertiary);font-size:11px}
+.summary-big{text-align:center;padding:14px 0 6px}
+.summary-big .slabel{font-size:13px;color:var(--color-text-secondary);margin-bottom:4px}
+.summary-big .amount{font-size:42px;font-weight:500}
+.divider{height:0.5px;background:var(--color-border-tertiary)}
+.sum-row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0}
+.sum-row .lbl{color:var(--color-text-secondary)}.sum-row .v{font-weight:500;color:var(--color-text-primary)}
+.new-btn{background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:12px;font-size:14px;color:var(--color-text-primary);cursor:pointer;width:100%}
+.filter-row{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.fbtn{flex-shrink:0;padding:5px 11px;border-radius:20px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);font-size:11px;cursor:pointer;white-space:nowrap}
+.fbtn.active{background:var(--color-text-primary);color:var(--color-background-primary);border-color:var(--color-text-primary)}
+.sess-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.sess-row:last-child{border-bottom:none}
+.sess-date{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.sess-sub{font-size:11px;color:var(--color-text-tertiary);margin-top:1px}
+.sess-pnl{font-size:13px;font-weight:500}
+.sess-pnl.pos{color:#0f6e56}.sess-pnl.neg{color:#993c1d}
+.sess-detail{font-size:11px;color:var(--color-text-tertiary);margin-top:1px;text-align:right}
+.empty{text-align:center;padding:24px 0;font-size:13px;color:var(--color-text-tertiary)}
+.wr-bar{height:4px;border-radius:3px;background:var(--color-background-secondary);margin-top:5px;overflow:hidden}
+.wr-fill{height:100%;border-radius:3px;background:#1d9e75}
+.stats-hero{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:18px 1.1rem;text-align:center}
+.hero-label{font-size:11px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.hero-val{font-size:38px;font-weight:500}
+.hero-val.pos{color:#0f6e56}.hero-val.neg{color:#993c1d}
+.hero-sub{font-size:11px;color:var(--color-text-tertiary);margin-top:3px}
+.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.stat-card{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:11px 9px}
+.stat-card label{font-size:10px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:3px}
+.stat-card .val{font-size:16px;font-weight:500;color:var(--color-text-primary)}
+.stat-card .val.pos{color:#0f6e56}.stat-card .val.neg{color:#993c1d}
+.highlight-row{display:flex;gap:9px}
+.hc{flex:1;border-radius:var(--border-radius-md);padding:12px 11px}
+.hc.win{background:#e1f5ee}.hc.loss{background:#faece7}
+.hc label{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:4px}
+.hc.win label{color:#085041}.hc.loss label{color:#712b13}
+.hc .val{font-size:20px;font-weight:500}
+.hc.win .val{color:#0f6e56}.hc.loss .val{color:#993c1d}
+.hc .sub{font-size:11px;margin-top:2px}
+.hc.win .sub{color:#0f6e56}.hc.loss .sub{color:#993c1d}
+.streak-dots{display:flex;gap:4px;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%}.dot.w{background:#1d9e75}.dot.l{background:#d85a30}
+
+
+/* LIVE SESSION REDESIGN */
+#pg-live {
+  background: #5abf7a;
+  min-height: 100%;
+  gap: 0;
+  padding: 20px 24px 24px;
+}
+#pg-live .timer {
+  font-size: 88px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  color: #1a1a1a;
+  text-align: left;
+  padding: 0;
+  line-height: 1;
+  margin-top: 32px;
+}
+#pg-live #ls-current {
+  font-size: 38px !important;
+  font-weight: 600;
+  color: #1a1a1a !important;
+  text-align: left;
+  margin-top: 10px;
+  line-height: 1;
+  letter-spacing: -.02em;
+}
+#pg-live .live-location {
+  font-size: 20px;
+  font-weight: 500;
+  color: rgba(26,26,26,.55);
+  margin-top: 6px;
+}
+#pg-live .live-sub {
+  font-size: 13px;
+  color: rgba(26,26,26,.5);
+  margin-top: 4px;
+}
+#pg-live .live-spacer { flex: 1; }
+#pg-live .live-section-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(26,26,26,.55);
+  margin-bottom: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#pg-live .live-reload-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+#pg-live .live-reload-btn {
+  flex: 1;
+  padding: 16px 8px;
+  border-radius: 20px;
+  border: none;
+  background: rgba(255,255,255,.35);
+  color: #1a1a1a;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+#pg-live .live-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 0;
+}
+#pg-live .live-edit-btn {
+  flex: 1;
+  padding: 18px;
+  border-radius: 50px;
+  border: none;
+  background: rgba(255,255,255,.35);
+  color: #1a1a1a;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#pg-live .live-finish-btn {
+  flex: 1.5;
+  padding: 18px;
+  border-radius: 50px;
+  border: none;
+  background: #1a1a1a;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#pg-live .correct-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: rgba(255,255,255,.25);
+  border-radius: 16px;
+  padding: 10px 14px;
+  border: none;
+  margin-bottom: 16px;
+}
+#pg-live .correct-label { color: rgba(26,26,26,.6); }
+#pg-live .correct-input {
+  background: none;
+  border-bottom: 1px solid rgba(26,26,26,.3);
+  color: #1a1a1a;
+}
+#pg-live .correct-btn {
+  background: rgba(26,26,26,.15);
+  color: #1a1a1a;
+  border-radius: 12px;
+}
+#pg-live .reload-log-live {
+  background: rgba(255,255,255,.2);
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  max-height: 100px;
+  overflow-y: auto;
+}
+#pg-live .reload-log-live .hist-item {
+  border-bottom-color: rgba(26,26,26,.15);
+  color: #1a1a1a;
+}
+#pg-live .reload-log-live .hist-time { color: rgba(26,26,26,.5); }
+/* loc bar on live screen */
+#pg-live .loc-bar {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+#pg-live .loc-bar .loc-text { color: rgba(26,26,26,.55); font-size: 20px; font-weight: 500; }
+
+/* BOTTOM SHEET */
+.sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;opacity:0;transition:opacity .3s;pointer-events:none}
+.sheet-overlay.open{opacity:1;pointer-events:all}
+.sheet{position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(100%);width:100%;max-width:430px;background:var(--color-background-primary);border-radius:22px 22px 0 0;z-index:101;transition:transform .35s cubic-bezier(.32,1,.46,1);padding:0 0 env(safe-area-inset-bottom)}
+.sheet.open{transform:translateX(-50%) translateY(0)}
+.sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--color-border-secondary);margin:10px auto 0}
+.sheet-inner{padding:16px 20px 24px}
+.sheet-title{font-size:26px;font-weight:700;color:var(--color-text-primary);margin-bottom:18px;letter-spacing:-.02em}
+.sheet-field{margin-bottom:0}
+.sheet-label{font-size:13px;color:var(--color-text-secondary);margin-bottom:4px}
+.sheet-input{width:100%;background:none;border:none;border-bottom:1px solid var(--color-border-secondary);padding:4px 0 8px;font-size:26px;font-weight:500;color:var(--color-text-primary);outline:none;font-family:var(--font-sans)}
+.sheet-input::placeholder{color:var(--color-border-secondary)}
+.sheet-divider{height:1px;background:var(--color-border-secondary);margin:16px 0}
+.sheet-date-row{display:flex;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--color-border-secondary)}
+.date-pill{background:var(--color-background-secondary);border:none;border-radius:20px;padding:8px 16px;font-size:15px;font-weight:500;color:var(--color-text-primary);cursor:pointer}
+.note-textarea{width:100%;background:none;border:none;resize:none;font-size:15px;color:var(--color-text-primary);font-family:var(--font-sans);outline:none;padding:4px 0;min-height:70px;line-height:1.5}
+.note-textarea::placeholder{color:var(--color-text-tertiary)}
+.sheet-actions{display:flex;gap:12px;margin-top:20px;align-items:center}
+.sheet-trash{width:52px;height:52px;border-radius:50%;background:#ef4444;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sheet-end-btn{flex:1;padding:15px;border-radius:50px;border:none;background:var(--color-text-primary);color:var(--color-background-primary);font-size:16px;font-weight:600;cursor:pointer;letter-spacing:-.01em}
+/* BANKROLL CORRECT */
+.correct-row{display:flex;gap:8px;align-items:center;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px;border:0.5px solid var(--color-border-tertiary)}
+.correct-label{font-size:12px;color:var(--color-text-secondary);white-space:nowrap}
+.correct-input{flex:1;background:none;border:none;border-bottom:1px solid var(--color-border-secondary);font-size:16px;font-weight:500;color:var(--color-text-primary);outline:none;padding:2px 0;text-align:center;min-width:0;font-family:var(--font-sans)}
+.correct-btn{background:#1d9e75;color:#fff;border:none;border-radius:var(--border-radius-md);padding:7px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+
+/* JJ */
+.jj-banner{background:#e6f1fb;border-radius:var(--border-radius-md);padding:9px 12px;display:flex;align-items:center;gap:8px}
+.jj-banner-text{font-size:12px;font-weight:500;color:#185fa5}
+.jj-banner-sub{font-size:11px;color:#185fa5;opacity:.75}
+.jj-search{width:100%;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:9px 12px;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary)}
+.jj-city-row{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.jj-city-row::-webkit-scrollbar{display:none}
+.jj-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:11px 13px}
+.jj-name{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.jj-addr{font-size:11px;color:var(--color-text-secondary);margin-top:2px}
+.jj-meta{display:flex;gap:8px;margin-top:3px;font-size:11px;color:var(--color-text-tertiary);align-items:center}
+.jj-btns{display:flex;gap:5px;margin-top:9px}
+.jj-btn{flex:1;padding:6px 4px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-secondary);font-size:11px;font-weight:500;cursor:pointer;text-align:center}
+.jj-btn.scout{background:#e1f5ee;border-color:#5dcaa5;color:#085041}
+.jj-btn.scouted{background:#e6f1fb;border-color:#85b7eb;color:#185fa5}
+.jj-count-bar{font-size:11px;color:var(--color-text-tertiary);padding:2px 0}
+/* SCOUT */
+.form-field{display:flex;flex-direction:column;gap:5px}
+.form-field label{font-size:11px;font-weight:500;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:.05em}
+.form-field input,.form-field textarea{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:9px 11px;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);width:100%;font-family:var(--font-sans)}
+.form-field textarea{resize:none;line-height:1.5}
+.priority-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.priority-btn{padding:8px 4px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);font-size:12px;font-weight:500;cursor:pointer;text-align:center;color:var(--color-text-secondary)}
+.priority-btn.active-low{background:#e1f5ee;border-color:#5dcaa5;color:#085041}
+.priority-btn.active-med{background:#faeeda;border-color:#ef9f27;color:#633806}
+.priority-btn.active-high{background:#faece7;border-color:#d85a30;color:#712b13}
+.save-btn{width:100%;padding:12px;border-radius:var(--border-radius-lg);border:none;background:#1d9e75;color:#fff;font-size:14px;font-weight:500;cursor:pointer}
+.note-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px}
+.note-card.checked{opacity:.5}
+.note-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px}
+.note-venue{font-size:13px;font-weight:500;color:var(--color-text-primary);flex:1}
+.nbadge{font-size:10px;font-weight:500;padding:2px 7px;border-radius:10px;white-space:nowrap;flex-shrink:0}
+.nbadge.low{background:#e1f5ee;color:#085041}.nbadge.med{background:#faeeda;color:#633806}.nbadge.high{background:#faece7;color:#712b13}
+.note-chips{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px}
+.chip{font-size:10px;padding:2px 8px;border-radius:10px;background:var(--color-background-secondary);color:var(--color-text-secondary)}
+.chip.jj{background:#e6f1fb;color:#185fa5}
+.note-memo{font-size:12px;color:var(--color-text-secondary);line-height:1.5;margin-bottom:7px}
+.note-footer{display:flex;align-items:center;justify-content:space-between}
+.note-date{font-size:10px;color:var(--color-text-tertiary)}
+.note-actions{display:flex;gap:7px}
+.note-check-btn{font-size:11px;padding:3px 9px;border-radius:10px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-secondary);cursor:pointer}
+.note-check-btn.done{background:#e1f5ee;border-color:#5dcaa5;color:#085041}
+.note-del-btn{font-size:17px;color:var(--color-text-tertiary);background:none;border:none;cursor:pointer;padding:0 2px;line-height:1}
+.nfilter-row{display:flex;gap:5px}
+.nfilter-row .fbtn{flex:1;text-align:center}
+/* ROUTE */
+.route-stop{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:11px 13px;display:flex;align-items:center;gap:9px;cursor:grab;user-select:none}
+.route-stop.drag-over{border-color:#1d9e75;border-width:1.5px}
+.route-stop.dragging{opacity:.4}
+.stop-num{width:24px;height:24px;border-radius:50%;background:var(--color-background-secondary);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:var(--color-text-secondary);flex-shrink:0}
+.stop-info{flex:1;min-width:0}
+.stop-name{font-size:13px;font-weight:500;color:var(--color-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stop-addr{font-size:11px;color:var(--color-text-tertiary);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drag-handle{color:var(--color-text-tertiary);font-size:15px;flex-shrink:0}
+.tbadge{font-size:10px;padding:2px 6px;border-radius:8px;background:#e6f1fb;color:#185fa5;font-weight:500}
+.route-summary{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:11px 13px;display:flex;justify-content:space-between;align-items:center}
+.rs-label{font-size:11px;color:var(--color-text-secondary)}
+.rs-val{font-size:14px;font-weight:500;color:var(--color-text-primary)}
+.open-route-btn{width:100%;padding:12px;border-radius:var(--border-radius-lg);border:none;background:#185fa5;color:#fff;font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="pages" id="pages">
+
+    <!-- SESSION START -->
+    <div class="page active" id="pg-start">
+      <div class="top-bar"><h1>Slot tracker</h1><span class="badge idle">Idle</span></div>
+      <div class="card">
+        <div class="sec-label">Starting bankroll</div>
+        <div class="btn-grid-3" id="start-btns">
+          <div class="rbtn" onclick="setStart(20)">$20</div><div class="rbtn active-start" onclick="setStart(40)">$40</div><div class="rbtn" onclick="setStart(60)">$60</div><div class="rbtn" onclick="setStart(80)">$80</div><div class="rbtn" onclick="setStart(100)">$100</div><div class="rbtn" onclick="setStart(200)">$200</div>
+        </div>
+        <div class="custom-row"><input type="number" id="start-custom" placeholder="Custom amount"/><button onclick="setStartCustom()">Set</button></div>
+        <div style="margin-top:9px;font-size:13px;color:var(--color-text-secondary)">Starting bankroll: <span id="start-display" style="font-weight:500;color:var(--color-text-primary)">$40</span></div>
+      </div>
+      <div class="loc-bar"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="flex-shrink:0"><path d="M7 1a4.5 4.5 0 0 1 4.5 4.5c0 3-4.5 7.5-4.5 7.5S2.5 8.5 2.5 5.5A4.5 4.5 0 0 1 7 1z" stroke="var(--color-text-tertiary)" stroke-width="1"/><circle cx="7" cy="5.5" r="1.4" stroke="var(--color-text-tertiary)" stroke-width="1"/></svg><span class="loc-text" id="loc-start">Locating...</span></div>
+      <div class="card" style="padding:.75rem 1rem">
+        <div class="sec-label" style="margin-bottom:8px">Set location</div>
+        <button onclick="gpsLookup()" style="width:100%;padding:10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-primary);font-size:13px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1a4.5 4.5 0 0 1 4.5 4.5c0 3-4.5 7.5-4.5 7.5S2.5 8.5 2.5 5.5A4.5 4.5 0 0 1 7 1z" stroke="var(--color-text-primary)" stroke-width="1.2"/><circle cx="7" cy="5.5" r="1.4" stroke="var(--color-text-primary)" stroke-width="1.2"/></svg>
+          Find my location
+        </button>
+        <div style="position:relative">
+          <input type="text" id="place-search-input" placeholder="Search business or address..." style="width:100%;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:9px 12px;font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);font-family:var(--font-sans)" oninput="onPlaceSearchInput(this.value)" autocomplete="off"/>
+          <div id="place-suggestions" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);margin-top:3px;z-index:50;max-height:200px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,.12)"></div>
+        </div>
+        <div id="selected-location-name" style="display:none;margin-top:8px;font-size:13px;font-weight:500;color:#0f6e56;padding:6px 10px;background:#e1f5ee;border-radius:var(--border-radius-md)"></div>
+      </div>
+      <button class="primary-btn btn-start" onclick="startSession()">Start session</button>
+    </div>
+
+    <!-- LIVE -->
+    <div class="page" id="pg-live">
+      <div class="timer" id="timer">00:00:00</div>
+      <div id="ls-current" style="font-size:38px;font-weight:600;color:#1a1a1a;letter-spacing:-.02em;line-height:1;margin-top:10px">$40</div>
+      <div class="live-location" id="loc-live">—</div>
+      <div class="live-sub">Started <span id="ls-start">$40</span> · <span id="ls-reloads">0</span> reloads</div>
+      <span id="ls-pnl" style="display:none"></span>
+      <div class="live-spacer"></div>
+      <div id="reload-log-card" style="display:none"><div class="reload-log-live"><div class="hist-list" id="reload-log"></div></div></div>
+      <div class="correct-row">
+        <span class="correct-label">Correct:</span>
+        <input class="correct-input" id="correct-input" type="tel" inputmode="decimal" placeholder="Fix amount"/>
+        <button class="correct-btn" onclick="correctBankroll()">Set</button>
+      </div>
+      <div class="live-section-label">Buy-In Again</div>
+      <div class="live-reload-row">
+        <button class="live-reload-btn" onclick="doReload(20)">+$20</button>
+        <button class="live-reload-btn" onclick="doReload(40)">+$40</button>
+        <button class="live-reload-btn" onclick="doReload(80)">+$80</button>
+      </div>
+      <div class="live-section-label">Actions</div>
+      <div class="live-actions">
+        <button class="live-edit-btn" onclick="showCustomReload()">Edit</button>
+        <button class="live-finish-btn" onclick="openEndSheet()">Finish</button>
+      </div>
+      <!-- custom reload popover -->
+      <div id="custom-reload-popover" style="display:none;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--color-background-primary);border-radius:22px 22px 0 0;z-index:99;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -4px 24px rgba(0,0,0,.15)">
+        <div style="font-size:17px;font-weight:600;color:var(--color-text-primary);margin-bottom:14px">Custom reload amount</div>
+        <input type="tel" inputmode="decimal" id="reload-custom" placeholder="$0" style="width:100%;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:13px;font-size:22px;font-weight:500;text-align:center;background:var(--color-background-secondary);color:var(--color-text-primary);outline:none;margin-bottom:12px"/>
+        <div style="display:flex;gap:10px">
+          <button onclick="hideCustomReload()" style="flex:1;padding:14px;border-radius:50px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-secondary);font-size:15px;font-weight:500;cursor:pointer">Cancel</button>
+          <button onclick="doReloadCustom()" style="flex:1;padding:14px;border-radius:50px;border:none;background:#1a1a1a;color:#fff;font-size:15px;font-weight:600;cursor:pointer">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="page" id="pg-summary">
+      <div class="top-bar"><h1>Session summary</h1></div>
+      <div class="card summary-big"><div class="slabel">Net result</div><div class="amount" id="sum-result">$0</div></div>
+      <div class="card">
+        <div class="sum-row"><span class="lbl">Duration</span><span class="v" id="sum-dur">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Started with</span><span class="v" id="sum-start">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Total reloads</span><span class="v" id="sum-reloads">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Total invested</span><span class="v" id="sum-invested">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Cashed out</span><span class="v" id="sum-cashout">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Location</span><span class="v" id="sum-loc" style="font-size:11px;text-align:right;max-width:170px">—</span></div>
+      </div>
+      <div class="card" id="sum-reloads-card" style="display:none"><div class="sec-label">Reload breakdown</div><div class="hist-list" id="sum-reload-list"></div></div>
+      <button class="new-btn" onclick="newSession()">New session</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="page" id="pg-dash">
+      <div class="top-bar"><h1>My P&L</h1><span style="font-size:12px;color:var(--color-text-tertiary)" id="dash-count"></span></div>
+      <div class="filter-row" id="dash-filters">
+        <button class="fbtn active" data-f="today">Today</button><button class="fbtn" data-f="week">This week</button><button class="fbtn" data-f="month">This month</button><button class="fbtn" data-f="lastmonth">Last month</button><button class="fbtn" data-f="ytd">YTD</button><button class="fbtn" data-f="all">All time</button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><label>Net P&L</label><div class="val" id="d-pnl">—</div></div>
+        <div class="stat"><label>Win rate</label><div class="val" id="d-wr">—</div><div class="wr-bar"><div class="wr-fill" id="d-wr-bar" style="width:0%"></div></div></div>
+        <div class="stat"><label>Sessions</label><div class="val" id="d-count">—</div></div>
+        <div class="stat"><label>Total time</label><div class="val" id="d-time">—</div></div>
+        <div class="stat"><label>Avg / session</label><div class="val" id="d-avg">—</div></div>
+        <div class="stat"><label>Total invested</label><div class="val" id="d-invested">—</div></div>
+      </div>
+      <div style="position:relative;width:100%;height:160px"><canvas id="pnl-chart" role="img" aria-label="Cumulative P&L">Cumulative P&L</canvas></div>
+      <div class="card"><div class="sec-label">Sessions</div><div class="hist-list" id="dash-sessions"></div></div>
+      <button onclick="loadDemo()" style="background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:9px;font-size:12px;color:var(--color-text-secondary);cursor:pointer;width:100%">Load sample data</button>
+    </div>
+
+    <!-- STATS -->
+    <div class="page" id="pg-stats">
+      <div class="top-bar"><h1>Stats</h1><span style="font-size:12px;color:var(--color-text-tertiary)" id="stats-period">All time</span></div>
+      <div class="filter-row" id="stats-filters">
+        <button class="fbtn active" data-f="today">Today</button><button class="fbtn" data-f="week">This week</button><button class="fbtn" data-f="month">This month</button><button class="fbtn" data-f="lastmonth">Last month</button><button class="fbtn" data-f="ytd">YTD</button><button class="fbtn" data-f="all">All time</button>
+      </div>
+      <div class="stats-hero"><div class="hero-label">Total profit</div><div class="hero-val" id="st-profit">—</div><div class="hero-sub" id="st-profit-sub">—</div></div>
+      <div class="stat3">
+        <div class="stat-card"><label>Sessions</label><div class="val" id="st-sessions">—</div></div>
+        <div class="stat-card"><label>Hourly</label><div class="val" id="st-hourly">—</div></div>
+        <div class="stat-card"><label>Win rate</label><div class="val" id="st-winrate">—</div></div>
+      </div>
+      <div class="card">
+        <div class="sec-label" style="margin-bottom:10px">Time</div>
+        <div class="sum-row"><span class="lbl">Total duration</span><span class="v" id="st-totaldur">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Average duration</span><span class="v" id="st-avgdur">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Longest session</span><span class="v" id="st-longest">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Shortest session</span><span class="v" id="st-shortest">—</span></div>
+      </div>
+      <div class="highlight-row">
+        <div class="hc win"><label>Biggest win</label><div class="val" id="st-bigwin">—</div><div class="sub" id="st-bigwin-date">—</div></div>
+        <div class="hc loss"><label>Biggest loss</label><div class="val" id="st-bigloss">—</div><div class="sub" id="st-bigloss-date">—</div></div>
+      </div>
+      <div class="card">
+        <div class="sec-label" style="margin-bottom:10px">Money</div>
+        <div class="sum-row"><span class="lbl">Total invested</span><span class="v" id="st-invested">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Total cashed out</span><span class="v" id="st-cashout">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Avg invested / session</span><span class="v" id="st-avginv">—</span></div><div class="divider"></div>
+        <div class="sum-row"><span class="lbl">Total reloads</span><span class="v" id="st-reloads">—</span></div>
+      </div>
+      <div class="card"><div class="sec-label" style="margin-bottom:9px">Recent form</div><div class="streak-dots" id="st-streak"></div><div style="display:flex;gap:14px;margin-top:9px;font-size:11px;color:var(--color-text-secondary)"><span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:#1d9e75;display:inline-block"></span>Win</span><span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:#d85a30;display:inline-block"></span>Loss</span></div></div>
+    </div>
+
+    <!-- JJ LOCATIONS -->
+    <div class="page" id="pg-jj">
+      <div class="top-bar"><h1>J&J locations</h1><span style="font-size:12px;color:var(--color-text-tertiary)" id="jj-header-count"></span></div>
+      <div class="jj-banner">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1a4 4 0 0 1 4 4c0 3-4 8-4 8s-4-5-4-8a4 4 0 0 1 4-4z" fill="#185fa5" opacity=".4"/><circle cx="7" cy="5" r="1.4" fill="#185fa5"/></svg>
+        <div><div class="jj-banner-text">J&J Gaming · 190 locations near 60137</div><div class="jj-banner-sub">Sorted by distance · Tap Scout to add notes</div></div>
+      </div>
+      <input class="jj-search" id="jj-search" placeholder="Search name or city..." oninput="renderJJ()"/>
+      <div class="jj-city-row" id="jj-city-row"></div>
+      <div class="jj-count-bar" id="jj-count-bar"></div>
+      <div id="jj-list"></div>
+    </div>
+
+    <!-- SCOUT -->
+    <div class="page" id="pg-scout">
+      <div class="top-bar"><h1>Scout notes</h1><span style="font-size:12px;color:var(--color-text-tertiary)" id="scout-count"></span></div>
+      <div class="card">
+        <div class="sec-label" style="margin-bottom:11px">Add location to revisit</div>
+        <div style="display:flex;flex-direction:column;gap:11px">
+          <div class="form-field"><label>Venue name</label><input type="text" id="sc-venue" placeholder="e.g. Tracy's Cafe – Carol Stream"/></div>
+          <div class="form-field"><label>Address</label><input type="text" id="sc-address" placeholder="Street address"/></div>
+          <div class="form-field">
+            <label>Priority</label>
+            <div class="priority-row"><div class="priority-btn" data-p="low" onclick="setPriority('low')">Low</div><div class="priority-btn active-med" data-p="med" onclick="setPriority('med')">Medium</div><div class="priority-btn" data-p="high" onclick="setPriority('high')">High</div></div>
+          </div>
+          <div class="form-field"><label>Notes</label><textarea id="sc-notes" rows="3" placeholder="Machine state, promo, what you noticed..."></textarea></div>
+        </div>
+        <button class="save-btn" style="margin-top:12px" onclick="saveScoutNote()">Save note</button>
+      </div>
+      <div class="nfilter-row" id="scout-filters">
+        <button class="fbtn active" data-sf="open">To visit</button><button class="fbtn" data-sf="done">Visited</button><button class="fbtn" data-sf="all">All</button>
+      </div>
+      <div id="scout-list"></div>
+    </div>
+
+    <!-- ROUTE -->
+    <div class="page" id="pg-route">
+      <div class="top-bar"><h1>Day route</h1><span style="font-size:12px;color:var(--color-text-tertiary)" id="route-stop-count"></span></div>
+      <div class="route-summary" id="route-summary" style="display:none">
+        <div><div class="rs-label">Stops</div><div class="rs-val" id="rs-stops">—</div></div>
+        <div style="text-align:center"><div class="rs-label">Est. drive</div><div class="rs-val" id="rs-time">—</div></div>
+        <div style="text-align:right"><div class="rs-label">Est. miles</div><div class="rs-val" id="rs-dist">—</div></div>
+      </div>
+      <div class="card">
+        <div class="sec-label" style="margin-bottom:9px">Add stop</div>
+        <div style="display:flex;gap:7px"><select id="route-scout-select" style="flex:1;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 11px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary)"><option value="">— From scout notes —</option></select><button onclick="addStopFromScout()" style="border:none;border-radius:var(--border-radius-md);padding:8px 13px;background:#1d9e75;color:#fff;font-size:12px;cursor:pointer;font-weight:500">Add</button></div>
+        <div style="margin:7px 0;font-size:11px;color:var(--color-text-tertiary);text-align:center">or type custom</div>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="route-custom-name" placeholder="Venue" style="flex:1;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 10px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary)"/>
+          <input type="text" id="route-custom-addr" placeholder="Address" style="flex:1.5;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:8px 10px;font-size:12px;background:var(--color-background-primary);color:var(--color-text-primary)"/>
+          <button onclick="addCustomStop()" style="border:none;border-radius:var(--border-radius-md);padding:8px 11px;background:#1d9e75;color:#fff;font-size:12px;cursor:pointer;font-weight:500">Add</button>
+        </div>
+      </div>
+      <div id="route-list" style="display:flex;flex-direction:column;gap:7px"></div>
+      <div id="route-actions" style="display:none;flex-direction:column;gap:9px">
+        <button class="open-route-btn" onclick="openRouteInMaps()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1a4 4 0 0 1 4 4c0 3-4 8-4 8s-4-5-4-8a4 4 0 0 1 4-4z" fill="#fff" opacity=".8"/><circle cx="7" cy="5" r="1.4" fill="#fff"/></svg>Open route in Google Maps</button>
+        <button onclick="clearRoute()" style="background:var(--color-background-secondary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:9px;font-size:12px;color:var(--color-text-secondary);cursor:pointer;width:100%">Clear route</button>
+      </div>
+      <div style="font-size:11px;color:var(--color-text-tertiary);text-align:center;padding:3px 0">Drag to reorder · Estimates only</div>
+    </div>
+
+
+    <!-- SESSION DETAIL -->
+    <div class="page" id="pg-sess-detail">
+      <div class="top-bar">
+        <button onclick="closeDetail()" style="background:none;border:none;cursor:pointer;font-size:14px;color:#185fa5;padding:0;font-weight:500">← Back</button>
+        <button id="detail-edit-btn" onclick="toggleEdit()" style="background:none;border:none;cursor:pointer;font-size:14px;color:#185fa5;padding:0;font-weight:500">Edit</button>
+      </div>
+      <!-- View mode -->
+      <div id="detail-view">
+        <div class="card summary-big" style="padding:16px 0 12px">
+          <div class="slabel">Net result</div>
+          <div class="amount" id="dv-result">—</div>
+          <div style="font-size:12px;color:var(--color-text-tertiary);margin-top:4px" id="dv-date">—</div>
+        </div>
+        <div class="card">
+          <div class="sum-row"><span class="lbl">Buy-in</span><span class="v" id="dv-buyin">—</span></div><div class="divider"></div>
+          <div class="sum-row"><span class="lbl">Cash-out</span><span class="v" id="dv-cashout">—</span></div><div class="divider"></div>
+          <div class="sum-row"><span class="lbl">Profit</span><span class="v" id="dv-profit">—</span></div><div class="divider"></div>
+          <div class="sum-row"><span class="lbl">Duration</span><span class="v" id="dv-duration">—</span></div><div class="divider"></div>
+          <div class="sum-row"><span class="lbl">Hourly rate</span><span class="v" id="dv-hourly">—</span></div><div class="divider"></div>
+          <div class="sum-row"><span class="lbl">Location</span><span class="v" id="dv-location" style="font-size:11px;text-align:right;max-width:180px">—</span></div>
+        </div>
+      </div>
+      <!-- Edit mode -->
+      <div id="detail-edit" style="display:none;flex-direction:column;gap:11px">
+        <div class="card">
+          <div class="sec-label" style="margin-bottom:11px">Edit session</div>
+          <div style="display:flex;flex-direction:column;gap:11px">
+            <div class="form-field"><label>Buy-in ($)</label><input type="tel" inputmode="decimal" id="edit-buyin" style="border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:16px;background:var(--color-background-primary);color:var(--color-text-primary);width:100%"/></div>
+            <div class="form-field"><label>Cash-out ($)</label><input type="tel" inputmode="decimal" id="edit-cashout" style="border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:16px;background:var(--color-background-primary);color:var(--color-text-primary);width:100%"/></div>
+            <div class="form-field"><label>Start time</label><input type="datetime-local" id="edit-start" style="border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:14px;background:var(--color-background-primary);color:var(--color-text-primary);width:100%"/></div>
+            <div class="form-field"><label>End time</label><input type="datetime-local" id="edit-end" style="border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:14px;background:var(--color-background-primary);color:var(--color-text-primary);width:100%"/></div>
+            <div class="form-field"><label>Location</label><input type="text" id="edit-location" placeholder="GPS coords or venue name" style="border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 12px;font-size:14px;background:var(--color-background-primary);color:var(--color-text-primary);width:100%"/></div>
+          </div>
+          <button onclick="saveEdit()" style="width:100%;padding:12px;border-radius:var(--border-radius-lg);border:none;background:#1d9e75;color:#fff;font-size:14px;font-weight:500;cursor:pointer;margin-top:12px">Save changes</button>
+          <button onclick="deleteSession()" style="width:100%;padding:10px;border-radius:var(--border-radius-md);border:0.5px solid #d85a30;background:none;color:#d85a30;font-size:13px;cursor:pointer;margin-top:8px">Delete session</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /pages -->
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <div class="tab active" data-tab="start" onclick="switchTab('start')"><svg width="20" height="20" viewBox="0 0 22 22" fill="none"><circle cx="11" cy="11" r="8" stroke="var(--color-text-tertiary)" stroke-width="1.5"/><path d="M9 8l5 3-5 3V8z" stroke="var(--color-text-tertiary)" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="tab-label">Session</span></div>
+    <div class="tab" data-tab="dash" onclick="switchTab('dash')"><svg width="20" height="20" viewBox="0 0 22 22" fill="none"><rect x="3" y="13" width="4" height="6" rx="1" stroke="var(--color-text-tertiary)" stroke-width="1.5"/><rect x="9" y="9" width="4" height="10" rx="1" stroke="var(--color-text-tertiary)" stroke-width="1.5"/><rect x="15" y="5" width="4" height="14" rx="1" stroke="var(--color-text-tertiary)" stroke-width="1.5"/></svg><span class="tab-label">Dashboard</span></div>
+    <div class="tab" data-tab="stats" onclick="switchTab('stats')"><svg width="20" height="20" viewBox="0 0 22 22" fill="none"><polyline points="3,16 8,10 13,13 19,6" stroke="var(--color-text-tertiary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/><polyline points="15,6 19,6 19,10" stroke="var(--color-text-tertiary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span class="tab-label">Stats</span></div>
+    <div class="tab" data-tab="jj" onclick="switchTab('jj')"><svg width="20" height="20" viewBox="0 0 22 22" fill="none"><path d="M11 2a6 6 0 0 1 6 6c0 4.5-6 12-6 12S5 12.5 5 8a6 6 0 0 1 6-6z" stroke="var(--color-text-tertiary)" stroke-width="1.5"/><circle cx="11" cy="8" r="2" stroke="var(--color-text-tertiary)" stroke-width="1.5"/></svg><span class="tab-label">J&J</span></div>
+    <div class="tab" data-tab="scout" onclick="switchTab('scout')"><span style="font-size:20px;line-height:20px;filter:grayscale(1);opacity:.6" id="scout-tab-icon">🧐</span><span class="tab-label">Scout</span></div>
+    <div class="tab" data-tab="route" onclick="switchTab('route')"><svg width="20" height="20" viewBox="0 0 22 22" fill="none"><path d="M4 19L4 3" stroke="var(--color-text-tertiary)" stroke-width="1.5" stroke-linecap="round"/><path d="M18 19L18 3" stroke="var(--color-text-tertiary)" stroke-width="1.5" stroke-linecap="round"/><line x1="11" y1="4" x2="11" y2="6.5" stroke="var(--color-text-tertiary)" stroke-width="1.5" stroke-linecap="round"/><line x1="11" y1="9" x2="11" y2="11.5" stroke="var(--color-text-tertiary)" stroke-width="1.5" stroke-linecap="round"/><line x1="11" y1="14" x2="11" y2="16.5" stroke="var(--color-text-tertiary)" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tab-label">Route</span></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const SK='slot_v6',NK='scout_v5',RK='route_v2';
+
+const JJ_LOCS=[
+  {n:"Penny's Place \u2013 Glen Ellyn #112",a:"22W535 Butterfield Rd #4",c:"Glen Ellyn",z:"60137",d:1.5,ph:"630-474-0414"},
+  {n:"Tracy's Cafe \u2013 Carol Stream",a:"465 Thornhill Dr",c:"Carol Stream",z:"60188",d:3.6,ph:"630-668-3000"},
+  {n:"Village Tavern & Grill",a:"291 So. Schmale Road",c:"Carol Stream",z:"60188",d:3.6,ph:"630-668-1101"},
+  {n:"Betty's Bistro \u2013 VCOakbrook #102",a:"18W042 22nd St",c:"Oakbrook Terrace",z:"60181",d:4.3,ph:"630-613-9027"},
+  {n:"Safari Land",a:"701 W. North Ave",c:"Villa Park",z:"60181",d:4.8,ph:"630-530-4649"},
+  {n:"Betty's Bistro \u2013 OTSOakbrook #101",a:"17W677 Roosevelt Rd",c:"Oakbrook Terrace",z:"60181",d:4.7,ph:"630-519-3591"},
+  {n:"Penny's Place \u2013 621ROakbrook Terrace #104",a:"17 West 631 East Roosevelt Rd",c:"Oakbrook Terrace",z:"60181",d:4.5,ph:"630-519-3622"},
+  {n:"Ellie's OBT",a:"17W620 14th Street",c:"Oakbrook Terrace",z:"60181",d:4.5,ph:"630-317-7719"},
+  {n:"Driftwood Grille",a:"17W648 W. 22nd St., Suite A",c:"Oakbrook Terrace",z:"60181",d:4.5,ph:"815-374-3893"},
+  {n:"Gullivers Pizza",a:"17W517 Roosevelt Rd",c:"Oakbrook Terrace",z:"60181",d:4.6,ph:"630-691-1888"},
+  {n:"Mystic Vines",a:"219 W. Saint Charles Rd.",c:"Villa Park",z:"60181",d:4.6,ph:"630-478-1335"},
+  {n:"Blue Line Bar & Grill \u2013 Addison",a:"475 S. Grace Street",c:"Addison",z:"60101",d:5.2,ph:"630-543-7825"},
+  {n:"Penny's Place \u2013 JCWestmont #109",a:"685 N Cass Ave",c:"Westmont",z:"60559",d:5.2,ph:"630-481-4184"},
+  {n:"Taste Greek Street Food",a:"645 N Cass Ave",c:"Westmont",z:"60559",d:5.2,ph:"630-541-7152"},
+  {n:"Las Palmas",a:"15 E. Ogden",c:"Westmont",z:"60559",d:5.4,ph:"630-963-9999"},
+  {n:"Crazy Pour",a:"105 E North Ave",c:"Villa Park",z:"60181",d:5.6,ph:"630-758-0099"},
+  {n:"Tracy's Bistro \u2013 Glendale Heights",a:"183 E Army Trail Rd",c:"Glendale Heights",z:"60139",d:5.9,ph:"630-283-3335"},
+  {n:"Little Jimmy's Bar",a:"2105 Bloomingdale Rd",c:"Glendale Heights",z:"60139",d:5.8,ph:"847-764-8111"},
+  {n:"Angela's",a:"433 S. Addison Rd",c:"Addison",z:"60101",d:5.8,ph:"630-606-2274"},
+  {n:"Legends Grill and Bar",a:"6320 RT 53 Suite 100",c:"Woodridge",z:"60517",d:5.8,ph:"630-541-3221"},
+  {n:"Clara's",a:"6550 Route 53",c:"Woodridge",z:"60517",d:6.1,ph:"630-968-8899"},
+  {n:"La Campana Restaurant",a:"306 W Army Trail Rd",c:"Bloomingdale",z:"60108",d:6.3,ph:"630-924-8699"},
+  {n:"Tracy's Carol Stream",a:"1030 Fountain View Dr",c:"Carol Stream",z:"60188",d:6.3,ph:"331-716-7945"},
+  {n:"Penny's Bistro \u2013 AGMAddison #403",a:"78 W Lake St",c:"Addison",z:"60101",d:6.6,ph:"630-359-3628"},
+  {n:"Angelo's Foods",a:"2230 Maple Ave",c:"Downers Grove",z:"60515",d:4.9,ph:"630-960-9696"},
+  {n:"Maple BP",a:"2231 Maple Ave",c:"Downers Grove",z:"60515",d:4.9,ph:"630-964-3393"},
+  {n:"Betty's Bistro \u2013 VDVilla Park #103",a:"635 W North Ave",c:"Villa Park",z:"60181",d:4.9,ph:"630-501-0381"},
+  {n:"Parkway Pantry Plus",a:"4N115 Addison Road",c:"Addison",z:"60101",d:6.8,ph:"630-782-2070"},
+  {n:"Pyramid Pizzeria & Sports Bar",a:"236 W. Lake Street",c:"Addison",z:"60101",d:6.7,ph:"630-458-0777"},
+  {n:"Players Corner",a:"576 W Army Trail Rd",c:"Carol Stream",z:"60188",d:7.2,ph:"630-855-5485"},
+  {n:"Q Bar Warrenville",a:"2S610 State Route 59",c:"Warrenville",z:"60555",d:7.5,ph:"630-393-1241"},
+  {n:"Tracy's 6",a:"720 W Army Trail Rd",c:"Carol Stream",z:"60188",d:7.4,ph:"630-855-4572"},
+  {n:"Jameson's Charhouse",a:"94 Stratford Drive",c:"Bloomingdale",z:"60108",d:7.4,ph:""},
+  {n:"East China Inn",a:"2S743 State Route 59",c:"Warrenville",z:"60555",d:7.4,ph:"630-836-9600"},
+  {n:"Twin Eagles Restaurant & Lounge",a:"105 W Roosevelt Rd",c:"West Chicago",z:"60185",d:7.5,ph:"630-231-1833"},
+  {n:"De Campana Restaurant",a:"229 W Grand Ave",c:"Bensenville",z:"60106",d:7.8,ph:"630-595-1241"},
+  {n:"VFW Post 2149",a:"510 Georgetown Square",c:"Wood Dale",z:"60191",d:8.3,ph:"630-766-0334"},
+  {n:"Betty's Bistro \u2013 WCWestchester #111",a:"3066 Wolf Rd",c:"Westchester",z:"60154",d:8.3,ph:"708-731-3320"},
+  {n:"Elsie's Place Cafe \u2013 Berkeley",a:"5555 St Charles Rd",c:"Berkeley",z:"60163",d:8.3,ph:"708-401-5980"},
+  {n:"Antonio's Ristorante Italiano Inc",a:"280 N Rohlwing Rd",c:"Itasca",z:"60143",d:8.3,ph:"630-250-7111"},
+  {n:"4 Points Whiskey Saloon & Grill",a:"6N744 Medinah Rd",c:"Medinah",z:"60157",d:8.5,ph:"630-529-2650"},
+  {n:"Tree Guys Pizza Pub",a:"101 E Irving Park Rd",c:"Itasca",z:"60143",d:8.5,ph:"630-773-4990"},
+  {n:"JB's Inn",a:"146 W Irving Park Rd",c:"Wood Dale",z:"60191",d:8.6,ph:"630-616-0424"},
+  {n:"Patriot Gaming",a:"801 Plainfield Rd.",c:"Darien",z:"60561",d:8.6,ph:"630-861-6165"},
+  {n:"Wood Dale Bowl",a:"155 W Irving Park Rd",c:"Wood Dale",z:"60191",d:8.7,ph:"630-766-6800"},
+  {n:"Taqueria Azteca, Inc.",a:"303 E Irving Park Rd",c:"Wood Dale",z:"60191",d:8.9,ph:"630-616-9119"},
+  {n:"Elsie's Place Cafe \u2013 Carol Stream",a:"224 W Army Trail Rd",c:"Carol Stream",z:"60188",d:8.4,ph:"331-806-3116"},
+  {n:"Lake St. Pub",a:"1270 Lake St",c:"Roselle",z:"60172",d:8.4,ph:"630-237-4478"},
+  {n:"Players Corner Gaming Cafe",a:"7N092 Medinah Rd.",c:"Medinah",z:"60157",d:8.7,ph:"630-893-2796"},
+  {n:"Q Bar",a:"8109 S. Cass Ave",c:"Darien",z:"60561",d:9.0,ph:"630-241-0970"},
+  {n:"St Andrews Golf and CC",a:"2241 IL Route 59",c:"West Chicago",z:"60185",d:9.0,ph:"630-231-3100"},
+  {n:"Hawthornes Backyard Bar & Grill",a:"1200 W Hawthorne Lane",c:"West Chicago",z:"60185",d:9.0,ph:"630-293-6700"},
+  {n:"Anna's Cafe \u2013 Northlake",a:"20 E North Ave",c:"Northlake",z:"60164",d:9.0,ph:"708-938-5500"},
+  {n:"Tony & Tina's Deli",a:"8133 S. Cass Ave",c:"Darien",z:"60561",d:9.1,ph:"331-291-6042"},
+  {n:"Green Valley Golf Range",a:"26 W 101 Lake St",c:"Hanover Park",z:"60133",d:9.3,ph:"630-289-6600"},
+  {n:"Bella's",a:"1133-1137 Nerge Rd.",c:"Elk Grove Village",z:"60007",d:9.8,ph:"847-565-4965"},
+  {n:"Betty's Bistro \u2013 BSBartlett #406",a:"1075 Army Trail Rd",c:"Bartlett",z:"60103",d:9.8,ph:"630-372-1988"},
+  {n:"Tracy's Bistro 8 \u2013 Aurora",a:"4424 E New York St",c:"Aurora",z:"60504",d:9.8,ph:"630-299-3947"},
+  {n:"TW Cafe",a:"4430 Fox Valley Center Dr",c:"Aurora",z:"60504",d:9.9,ph:"630-229-0498"},
+  {n:"Betty's Bistro \u2013 TPMelrose #501",a:"2071 N Mannheim Rd",c:"Melrose Park",z:"60160",d:10.0,ph:"708-223-0212"},
+  {n:"Maria's Mexican Bar & Grill",a:"861 E Nerge Rd",c:"Roselle",z:"60172",d:10.0,ph:"630-283-3389"},
+  {n:"Noodles and Sushi Delight",a:"853 E. Nerge Rd",c:"Roselle",z:"60172",d:10.0,ph:"630-307-1010"},
+  {n:"Thornwood Restaurant & Lounge",a:"1051 N Wood Dale Rd",c:"Wood Dale",z:"60191",d:10.0,ph:"630-766-7734"},
+  {n:"Hooters of Aurora",a:"4395 Fox Valley Center Dr",c:"Aurora",z:"60504",d:10.1,ph:"630-851-4008"},
+  {n:"Penny's Place #408",a:"978 S Bartlett Rd",c:"Bartlett",z:"60103",d:10.3,ph:"630-656-5747"},
+  {n:"Penny's Place \u2013 CSElkGrove #108",a:"296 E. Devon Ave",c:"Elk Grove Village",z:"60007",d:10.3,ph:"847-640-0936"},
+  {n:"Prairie Station Pub",a:"1951 Ontarioville Rd",c:"Hanover Park",z:"60133",d:10.4,ph:"630-483-2100"},
+  {n:"Betty's Bistro \u2013 BCElkGrove #107",a:"1183 Biesterfield Rd",c:"Elk Grove Village",z:"60007",d:10.4,ph:"847-278-7294"},
+  {n:"VFW Post 9284 \u2013 Elk Grove Village",a:"400 East Devon Ave",c:"Elk Grove Village",z:"60007",d:10.4,ph:"847-439-9284"},
+  {n:"Debbie's \u2013 Indian Head",a:"6935 Joliet Rd",c:"Indian Head Park",z:"60525",d:10.4,ph:"708-505-3842"},
+  {n:"Oak Pantry & Deli",a:"6925 Joliet Rd.",c:"Indian Head Park",z:"60525",d:10.4,ph:"708-505-3923"},
+  {n:"Penny's Bistro \u2013 MPElkGrove #106",a:"701 Meacham Rd",c:"Elk Grove Village",z:"60007",d:10.5,ph:"224-653-9119"},
+  {n:"Betty's Bistro \u2013 WPCountryside #110",a:"6574 Joliet Rd",c:"Countryside",z:"60525",d:10.7,ph:"708-639-4332"},
+  {n:"Hooters of Melrose Park",a:"2503 West North Ave",c:"Melrose Park",z:"60160",d:10.7,ph:"708-486-1895"},
+  {n:"Blue Note Jazz Club",a:"1715 West Roosevelt Road",c:"Broadview",z:"60155",d:10.7,ph:"708-343-2670"},
+  {n:"Salerno's Pizzeria & R Bar \u2013 Aurora",a:"85 Executive Dr",c:"Aurora",z:"60504",d:10.6,ph:"630-978-2088"},
+  {n:"Village Tavern & Grill \u2013 Schaumburg",a:"901 W Wise Rd",c:"Schaumburg",z:"60193",d:10.6,ph:"847-891-8866"},
+  {n:"Penny's Bistro \u2013 EGAElkGrove #105",a:"130 Biesterfield Rd, #6",c:"Elk Grove Village",z:"60007",d:10.8,ph:"847-621-2941"},
+  {n:"Coach's Corner",a:"152 Biesterfield Rd.",c:"Elk Grove Village",z:"60007",d:10.8,ph:"847-956-1818"},
+  {n:"Mariscos El Amigo",a:"2184 W Lake St",c:"Hanover Park",z:"60133",d:10.8,ph:"630-674-7584"},
+  {n:"Penny's \u2013 HPHanoverPark #407",a:"680 Wise Rd",c:"Hanover Park",z:"60133",d:10.9,ph:"630-372-4617"},
+  {n:"One Taco Dos Tequilas \u2013 Bartlett",a:"274 E Devon Ave",c:"Bartlett",z:"60103",d:11.2,ph:"630-855-6949"},
+  {n:"Joe's Saloon",a:"9220 47th St",c:"Brookfield",z:"60513",d:11.2,ph:"708-485-9640"},
+  {n:"Love's Travel Stop #800 \u2013 Elk Grove Village",a:"1900 Busse Rd",c:"Elk Grove Village",z:"60007",d:11.3,ph:"224-266-6601"},
+  {n:"Brown's Chicken",a:"1500 W North Ave",c:"Melrose Park",z:"60160",d:11.3,ph:"708-498-6120"},
+  {n:"Ambrosia Greek Eatery",a:"892 S IL Route 59",c:"Bartlett",z:"60103",d:11.3,ph:"847-893-6314"},
+  {n:"Salerno's Pizzeria & Sports Bar \u2013 Hodgkins",a:"9301 W 63rd St",c:"Hodgkins",z:"60525",d:11.6,ph:"708-354-0099"},
+  {n:"McCullough's Pub & Billiards",a:"333 S Roselle Rd",c:"Schaumburg",z:"60193",d:11.7,ph:"847-352-1700"},
+  {n:"Niki's Gaming",a:"933 E Irving Park Rd",c:"Streamwood",z:"60107",d:11.8,ph:"630-855-5918"},
+  {n:"Anna's Wine Bar",a:"8905 Grand Ave",c:"River Grove",z:"60171",d:12.1,ph:"708-395-5676"},
+  {n:"Horseshoe Inn",a:"9639 Irving Park Rd",c:"Schiller Park",z:"60176",d:12.1,ph:"847-260-5752"},
+  {n:"Bonnie's Cafe & Illinois Billiard Club",a:"8442 Archer Ave.",c:"Willow Springs",z:"60480",d:12.7,ph:"630-926-1454"},
+  {n:"Rose Garden Cafe",a:"800 E Higgins Rd",c:"Elk Grove Village",z:"60007",d:12.8,ph:""},
+  {n:"BTB Wines",a:"110 Main St",c:"Lemont",z:"60439",d:12.8,ph:"630-243-0020"},
+  {n:"Canal Street Pub",a:"309 Canal St",c:"Lemont",z:"60439",d:12.8,ph:"630-755-4965"},
+  {n:"Petersen's Main Inn",a:"302 Main St",c:"Lemont",z:"60439",d:12.8,ph:"630-257-7533"},
+  {n:"Anna's Cafe \u2013 North Riverside",a:"7501 W Cermak Rd",c:"North Riverside",z:"60546",d:12.9,ph:"708-443-6077"},
+  {n:"Betty's Bistro \u2013 TPNRiverside #502",a:"7369 W 25th St",c:"North Riverside",z:"60546",d:13.1,ph:"708-777-1296"},
+  {n:"Tiny Tap \u2013 Elmwood Park",a:"7648 W North Ave",c:"Elmwood Park",z:"60707",d:13.1,ph:"708-716-3946"},
+  {n:"Debbie's \u2013 Montgomery",a:"1252 Ogden Ave",c:"Montgomery",z:"60538",d:14.8,ph:"630-608-4244"},
+  {n:"Baby Vegas Cafe \u2013 Higgins Rd",a:"138 W. Higgins Road Suite A",c:"Hoffman Estates",z:"60169",d:13.4,ph:"847-466-7193"},
+  {n:"El Taurino Mexican Grill",a:"4 Golf Ctr",c:"Hoffman Estates",z:"60169",d:13.5,ph:"847-252-7071"},
+  {n:"Sports Shack Bar & Grill",a:"1904 S. Elmhurst Rd.",c:"Mount Prospect",z:"60056",d:13.5,ph:"847-806-7733"},
+  {n:"Lucy's Place \u2013 Elmwood Park",a:"7837 W Belmont Ave",c:"Elmwood Park",z:"60707",d:13.5,ph:"708-716-3158"},
+  {n:"Anna's Cafe \u2013 Hoffman Estates",a:"1049 W Golf Rd",c:"Hoffman Estates",z:"60169",d:13.6,ph:"847-466-7193"},
+  {n:"The Hideout of Schaumburg",a:"1220 Valley Lake Drive",c:"Schaumburg",z:"60195",d:13.6,ph:"847-885-8858"},
+  {n:"Tortas Locas",a:"1827 W Algonquin Rd",c:"Mt Prospect",z:"60056",d:13.6,ph:"847-364-4561"},
+  {n:"Botana's",a:"1001 W. Golf Rd.",c:"Hoffman Estates",z:"60169",d:13.6,ph:""},
+  {n:"Arcada Theatre",a:"105 E Main St",c:"St. Charles",z:"60174",d:13.6,ph:"630-962-7000"},
+  {n:"Heroes West Lemont",a:"1015 State Street",c:"Lemont",z:"60439",d:13.6,ph:"630-241-7227"},
+  {n:"Fox Social Bar & Grill",a:"104 E. Main St.",c:"Saint Charles",z:"60174",d:13.6,ph:"630-940-2876"},
+  {n:"Tony D's",a:"7725 W. Belmont Ave",c:"Elmwood Park",z:"60707",d:13.7,ph:"708-452-6602"},
+  {n:"Betty's Bistro \u2013 ECElmwoodPark #507",a:"1736 N Harlem Ave",c:"Elmwood park",z:"60707",d:13.7,ph:"708-695-5780"},
+  {n:"Betty's Bistro \u2013 6969Berwyn #505",a:"6969 Ogden Ave",c:"Berwyn",z:"60402",d:13.7,ph:"708-317-5577"},
+  {n:"Black Door Pub",a:"255 E. Indian Trail Drive",c:"Aurora",z:"60505",d:13.7,ph:"630-264-5022"},
+  {n:"Kappy's",a:"120 North Butterfield Road",c:"North Aurora",z:"60542",d:13.7,ph:"630-299-3778"},
+  {n:"Stone City Saloon",a:"721 N. Independence Blvd.",c:"Romeoville",z:"60446",d:13.7,ph:"815-524-4704"},
+  {n:"Tiger Athletic Assoc.",a:"1040 6th Ave",c:"Aurora",z:"60505",d:14.0,ph:"630-898-4434"},
+  {n:"Norridge Game Cafe",a:"8321 W. Lawrence Ave",c:"Norridge",z:"60706",d:14.0,ph:"708-395-5323"},
+  {n:"The Blossom Cafe",a:"8349 W. Lawrence",c:"Norridge",z:"60706",d:13.9,ph:"708-453-5300"},
+  {n:"Nuova Italia Ristorante",a:"18 N 4th St",c:"Saint Charles",z:"60174",d:13.9,ph:"630-584-4040"},
+  {n:"MKV Two Corporation",a:"5344 S Harlem Ave",c:"Summit Argo",z:"60501",d:13.9,ph:"708-594-1617"},
+  {n:"Betty's Bistro \u2013 LVSLemont #305",a:"1243 State St, Unit B104",c:"Lemont",z:"60439",d:14.1,ph:"630-312-8773"},
+  {n:"Tracy's \u2013 Streamwood",a:"39 S Sutton Rd",c:"Streamwood",z:"60107",d:14.2,ph:"630-823-8065"},
+  {n:"Thorntons #301 \u2013 Summit",a:"5900 South Harlem Ave.",c:"Summit",z:"60501",d:14.2,ph:"708-458-3227"},
+  {n:"Tina's Tall Glass Inc",a:"6328 26TH ST",c:"Berwyn",z:"60402",d:14.3,ph:"708-548-4491"},
+  {n:"Jelly Cafe \u2013 Mount Prospect",a:"1784 W Golf Road",c:"Mt Prospect",z:"60056",d:14.4,ph:"847-979-8989"},
+  {n:"Draft Picks",a:"912 S Busse Rd",c:"Mount Prospect",z:"60056",d:14.4,ph:"847-290-9000"},
+  {n:"Jimmy's Drive In",a:"8304 S Roberts Road",c:"Justice",z:"60458",d:14.7,ph:"708-598-6467"},
+  {n:"St Charles Moose Lodge 1368",a:"2250 W Rt 38",c:"St Charles",z:"60175",d:14.7,ph:"630-377-2000"},
+  {n:"Circle K #4701486 \u2013 Oswego",a:"1190B U.S. Highway 34, Suite B",c:"Oswego",z:"60543",d:15.1,ph:"630-554-0223"},
+  {n:"Pilot Travel Center #1042 \u2013 Bridgeview",a:"7501 S Harlem Ave",c:"Bridgeview",z:"60455",d:15.1,ph:"708-496-9390"},
+  {n:"Cafe DiMaggio",a:"7326 W Lawrence Ave",c:"Harwood Heights",z:"60706",d:15.1,ph:"708-867-3447"},
+  {n:"Roxie's Gaming Cafe",a:"5735 W Roosevelt Rd",c:"Cicero",z:"60804",d:15.1,ph:"708-477-4999"},
+  {n:"GL Club Billiards and Bar LLC",a:"12337 S. Route 59 Unit 101-107",c:"Plainfield",z:"60585",d:15.4,ph:"630-888-9939"},
+  {n:"Harwood Heights Deli & Fruit Market",a:"6832 W Montrose Ave",c:"Harwood Heights",z:"60706",d:15.4,ph:"708-867-6099"},
+  {n:"Pepe's Mexican Restaurant",a:"8128 W. 95th St.",c:"Hickory Hills",z:"60457",d:15.5,ph:"708-430-0700"},
+  {n:"Ace and Vine",a:"13474 S Archer Ave",c:"Lemont",z:"60439",d:14.9,ph:"630-362-2351"},
+  {n:"Anna's Gaming Cafe \u2013 Cermak",a:"5917 W Cermak Rd",c:"Cicero",z:"60804",d:14.9,ph:"708-477-6279"},
+  {n:"Penny's Place \u2013 HCHickoryHills #601",a:"8653 W 95th St",c:"Hickory Hills",z:"60457",d:14.9,ph:"708-529-0169"},
+  {n:"Xando Cafe",a:"8729 W. 95th Street",c:"Hickory Hills",z:"60457",d:14.9,ph:"708-599-1205"},
+  {n:"Betsy's Romeoville Inc.",a:"354 N Independence Blvd",c:"Romeoville",z:"60446",d:14.9,ph:"630-362-2351"},
+  {n:"Donna's Lounge",a:"1541 S 58th Ave",c:"Cicero",z:"60804",d:15.0,ph:"708-656-9150"},
+  {n:"Joe and Josie's Lounge",a:"13555 S Archer Ave",c:"Lemont",z:"60439",d:15.0,ph:"630-257-8866"},
+  {n:"Neighborhood Inn",a:"2322 Hassell Rd",c:"Hoffman Estates",z:"60169",d:15.0,ph:"847-843-8048"},
+  {n:"Harwood Convenience",a:"7356 W Lawrence Ave",c:"Harwood Heights",z:"60706",d:15.0,ph:"708-867-3533"},
+  {n:"12th St BP",a:"5737 W Roosevelt Rd",c:"Cicero",z:"60804",d:15.0,ph:"708-656-5047"},
+  {n:"Vito & Nicks II",a:"9644 S Roberts Rd",c:"Hickory Hills",z:"60457",d:15.7,ph:"708-430-2800"},
+  {n:"Wee Dees",a:"210 N La Fox St",c:"South Elgin",z:"60177",d:15.7,ph:"847-401-7039"},
+  {n:"Marissa's Bar Inc",a:"3147 S 53rd Ct",c:"Cicero",z:"60804",d:15.7,ph:""},
+  {n:"Betty's Bistro \u2013 HCBridgeview #614",a:"7230 W 87th St",c:"Bridgeview",z:"60455",d:15.7,ph:"708-529-3356"},
+  {n:"Whiskey Hill Brewing Co.",a:"33-99 W Prospect Ave",c:"Mount Prospect",z:"60056",d:15.8,ph:"847-699-2822"},
+  {n:"Betty's \u2013 SPBridgeview #610",a:"8807 S Harlem Ave",c:"Bridgeview",z:"60455",d:15.9,ph:"708-598-2822"},
+  {n:"All Inn South Elgin",a:"808 N La Fox St",c:"South Elgin",z:"60177",d:15.9,ph:"847-214-1515"},
+  {n:"Penny's Place \u2013 CC2Romeoville #307",a:"448 N. Weber Rd",c:"Romeoville",z:"60446",d:15.9,ph:"815-524-5038"},
+  {n:"Emerson's Ale House",a:"113 S Emerson St",c:"Mt Prospect",z:"60056",d:15.9,ph:"847-870-1996"},
+  {n:"Canta Napoli",a:"90 E Busse Ave",c:"Mt Prospect",z:"60056",d:15.9,ph:"847-670-1440"},
+  {n:"Circle K #4701458 \u2013 Bridgeview",a:"7060 S Harlem Ave Suite B",c:"Bridgeview",z:"60455",d:14.8,ph:"708-594-1430"},
+  {n:"Elkhorn Inn",a:"2129 S. 59th Ct.",c:"Cicero",z:"60804",d:14.8,ph:"708-263-8219"},
+  {n:"Penny's Place \u2013 Cicero #503",a:"2315 S Cicero Ave",c:"Cicero",z:"60804",d:16.3,ph:"630-656-5747"},
+  {n:"Penny's Place \u2013 CCCicero #508",a:"2418 S Cicero Ave",c:"Cicero",z:"60804",d:16.3,ph:"708-477-4382"},
+  {n:"Hoots",a:"2201-D South Cicero Ave",c:"Cicero",z:"60804",d:16.3,ph:"708-652-3859"},
+  {n:"Cicero Mobil Food Mart",a:"1306 S Cicero Ave",c:"Cicero",z:"60804",d:16.3,ph:"708-656-3944"},
+  {n:"Betsy's \u2013 Romeoville",a:"34 S. Weber Road",c:"Romeoville",z:"60446",d:16.3,ph:"630-362-2351"},
+  {n:"Anna's Cafe \u2013 Cicero",a:"2625 S Cicero Ave",c:"Cicero",z:"60804",d:16.4,ph:"708-477-4315"},
+  {n:"Tracy's Bistro \u2013 South Elgin",a:"341 N McLean Blvd",c:"South Elgin",z:"60177",d:16.5,ph:"847-429-2903"},
+  {n:"I Smell Bacon",a:"2620 N Sutton Rd",c:"Hoffman Estates",z:"60192",d:16.5,ph:"224-629-0487"},
+  {n:"American Legion Post 208",a:"121 N Douglas Ave",c:"Arlington Heights",z:"60004",d:16.5,ph:""},
+  {n:"Tracy's \u2013 North Aurora",a:"243 Genesis Dr",c:"North Aurora",z:"60542",d:16.6,ph:"630-299-3716"},
+  {n:"Elgin Lodge No.799",a:"925 S McLean Blvd",c:"Elgin",z:"60123",d:17.0,ph:"847-741-0799"},
+  {n:"The Red Barn Restaurant & Brewery",a:"303 E. Kensington Rd",c:"Mount Prospect",z:"60056",d:17.0,ph:"847-749-0064"},
+  {n:"Prospect Moose Lodge #660",a:"601 N Main St",c:"Mount Prospect",z:"60056",d:16.7,ph:"847-398-2750"},
+  {n:"Cervantinos",a:"13005 W 143rd St",c:"Homer Glen",z:"60491",d:16.8,ph:"708-590-6928"},
+  {n:"The Bite Homer",a:"14226 Bell Rd",c:"Homer Glen",z:"60491",d:16.8,ph:"708-301-5656"},
+  {n:"1st Place Sports Bar & Grill",a:"1736 W Algonquin Rd",c:"Hoffman Estates",z:"60192",d:16.8,ph:"847-359-3333"},
+  {n:"Gray's Mill Estate",a:"211 N River St",c:"Montgomery",z:"60538",d:16.8,ph:"630-892-6455"},
+  {n:"PD's Wines & Spirits",a:"1236 Douglas Road",c:"Oswego",z:"60543",d:16.9,ph:"630-636-7433"},
+  {n:"Tia Wanna Mexican Restaurant",a:"2115 W Galena Blvd",c:"Aurora",z:"60506",d:16.9,ph:"630-264-3366"},
+  {n:"Penny's Place \u2013 OLPOaklawn #609",a:"6346 W 95th St",c:"Oak Lawn",z:"60453",d:17.2,ph:"708-658-6939"},
+  {n:"Penny's Place \u2013 240Randall #404",a:"240 Randall Rd",c:"South Elgin",z:"60177",d:17.2,ph:"224-281-4910"},
+  {n:"Morrison Roadhouse",a:"7355 N Harlem Ave",c:"Niles",z:"60714",d:17.2,ph:"847-588-1320"},
+  {n:"TW Bistro",a:"7900 N Milwaukee Ave",c:"Niles",z:"60714",d:17.3,ph:"224-470-6920"},
+  {n:"Ace & Vine",a:"410 S Weber Rd",c:"Romeoville",z:"60446",d:17.3,ph:"630-362-2351"},
+  {n:"Golf & Dee 76 Mini Mart",a:"9201 Golf Rd",c:"Des Plaines",z:"60016",d:17.4,ph:"847-635-7931"},
+  {n:"P's and Q's Restaurant & Lounge",a:"321 S Rohlwing Road",c:"Palatine",z:"60074",d:17.4,ph:"847-991-6450"},
+  {n:"Bradley's Gaming Cafe",a:"108 Commons Dr #403",c:"Chicago Ridge",z:"60415",d:17.4,ph:"312-315-7207"},
+  {n:"La Presa Restaurant",a:"401 E Euclid Ave",c:"Mt Prospect",z:"60056",d:17.5,ph:"847-818-1623"},
+  {n:"Mariscos El Charco",a:"302 S. McLean Blvd, Suite G",c:"Elgin",z:"60123",d:17.7,ph:"224-281-4549"},
+  {n:"American Legion Palatine Post #690",a:"122 Palatine Rd",c:"Palatine",z:"60067",d:17.8,ph:"847-359-1606"},
+  {n:"J L's Pizza & Sports Bar",a:"19 N Bothwell St",c:"Palatine",z:"60067",d:17.8,ph:"847-202-9069"},
+  {n:"TJ O'Brien's Bar & Grill",a:"53 W Slade Street",c:"Palatine",z:"60067",d:17.8,ph:"847-963-0097"},
+  {n:"Coom's Corner",a:"1225 E. 9th St.",c:"Lockport",z:"60441",d:17.8,ph:"815-838-4420"},
+  {n:"Durty Nellies Pub",a:"180 N Smith St",c:"Palatine",z:"60067",d:18.0,ph:"847-358-9150"},
+  {n:"Lockport Post No. 5788 VFW",a:"1026 E 9th Street",c:"Lockport",z:"60441",d:18.0,ph:"815-838-1066"},
+  {n:"Penny's Place \u2013 RPLockport #306",a:"1035 E. 9th St",c:"Lockport",z:"60441",d:18.0,ph:"815-524-3389"},
+  {n:"Pete's Wine & Liquors",a:"11428 S Harlem Ave",c:"Worth",z:"60482",d:18.0,ph:"708-361-1565"},
+  {n:"Randa's Gaming Cafe LLC",a:"10602 Ridgeland Avenue",c:"Chicago Ridge",z:"60415",d:18.0,ph:"708-541-5900"},
+  {n:"Old City Pizzeria & Sports Bar",a:"8706 W Golf Rd",c:"Niles",z:"60714",d:17.9,ph:"847-824-8183"},
+  {n:"Tracy's \u2013 Niles",a:"8600 W Golf Rd, Ste 400",c:"Niles",z:"60714",d:17.9,ph:"224-938-9144"},
+  {n:"Nick's Pizza",a:"10503 Ridgeland Ave",c:"Chicago Ridge",z:"60415",d:17.9,ph:"708-425-4868"},
+  {n:"Worth Stadium Club",a:"6900 W 111th St",c:"Worth",z:"60482",d:17.9,ph:""},
+  {n:"Elsie's Place Cafe \u2013 Worth",a:"6901 W 111th St",c:"Worth",z:"60482",d:17.9,ph:"708-827-5506"},
+  {n:"Lamplighter Inn",a:"60 N Bothwell",c:"Palatine",z:"60067",d:17.9,ph:"847-991-2420"},
+  {n:"Penny's Place \u2013 PCProspect #204",a:"1253 E Rand Rd",c:"Arlington Heights",z:"60004",d:17.9,ph:"847-749-0705"},
+  {n:"Barnaby's Family Inn",a:"7950 N Caldwell Ave",c:"Niles",z:"60714",d:18.2,ph:"847-967-8600"},
+  {n:"Lockport Moose Lodge 1557",a:"118 E 10th St",c:"Lockport",z:"60441",d:18.3,ph:"815-838-9856"},
+  {n:"Uncle Richie's Place",a:"112 E. 9th St.",c:"Lockport",z:"60441",d:18.3,ph:"815-834-1287"},
+  {n:"Honey's Cafe",a:"8546 S Cicero Ave",c:"Burbank",z:"60459",d:18.3,ph:"708-529-0104"},
+  {n:"Old Towne Pub & Eatery Wasco",a:"40w290 La Fox Rd.",c:"Saint Charles",z:"60175",d:18.4,ph:"630-513-4240"},
+  {n:"Jackie's Pub",a:"1014 S State St",c:"Lockport",z:"60441",d:18.4,ph:"815-838-9823"},
+  {n:"Elsie's Place Cafe \u2013 Crest Hill",a:"16113 Weber Rd Unit 2",c:"Crest Hill",z:"60403",d:18.4,ph:"815-524-4054"},
+  {n:"Thorntons #341 \u2013 Worth",a:"11120 S Ridgeland Ave",c:"Worth",z:"60482",d:18.4,ph:"812-949-2035"},
+  {n:"Midway Liquors",a:"9030 S. Cicero Avenue",c:"Oak Lawn",z:"60453",d:18.6,ph:"708-634-7040"},
+  {n:"One Taco Dos Tequilas \u2013 Palatine",a:"375 W Northwest Hwy",c:"Palatine",z:"60067",d:18.6,ph:"847-485-7166"},
+  {n:"Shooters Sports Bar & Liquors",a:"1605 S State Street",c:"Lockport",z:"60441",d:18.8,ph:"815-838-4923"},
+  {n:"Foxs Oak Lawn Pub",a:"9240 S. Cicero Avenue",c:"Oak Lawn",z:"60453",d:18.7,ph:"708-499-2233"},
+  {n:"Hooters of Oak Lawn",a:"9159 S Cicero Ave",c:"Oak Lawn",z:"60453",d:18.7,ph:"708-423-4668"},
+  {n:"Fox's Orland Park Restaurant & Pub",a:"9655 W 143rd St",c:"Orland Park",z:"60462",d:18.7,ph:"708-349-2111"},
+  {n:"Betsy's \u2013 Crest Hill",a:"20653 Renwick Road",c:"Crest Hill",z:"60403",d:18.1,ph:"630-362-2351"},
+  {n:"JD's Cafe, LLC",a:"6606 W 111th St",c:"Worth",z:"60482",d:18.1,ph:"708-715-3625"},
+  {n:"PK's Pantry",a:"6410 W. 107th Street",c:"Chicago Ridge",z:"60415",d:18.1,ph:"708-425-5441"},
+  {n:"Elsie's Place Cafe \u2013 Arlington Heights",a:"1300 N. Rand Road",c:"Arlington Heights",z:"60004",d:19.6,ph:"224-735-2577"},
+  {n:"Brown's Chicken \u2013 East Dundee",a:"529 Dundee Ave.",c:"East Dundee",z:"60118",d:19.6,ph:"847-551-1244"},
+  {n:"House of Music and Entertainment",a:"1227 N. Rand Rd.",c:"Prospect Heights",z:"60004",d:19.5,ph:"847-577-4663"},
+  {n:"Players Pub & Grill",a:"1250 S River Rd",c:"Prospect Heights",z:"60070",d:19.4,ph:"847-693-7323"},
+  {n:"Debbie's \u2013 Oswego",a:"4587 State Route 71",c:"Oswego",z:"60543",d:19.3,ph:"331-999-3145"},
+  {n:"Gator's Pub & Grill North",a:"1719 N Rand Rd",c:"Palatine",z:"60074",d:19.9,ph:"847-705-0555"},
+  {n:"Carmina's",a:"1055 N Randall Rd",c:"Elgin",z:"60123",d:19.9,ph:"847-760-6000"},
+  {n:"Thorntons #306 \u2013 East Dundee",a:"100 Dundee Ave",c:"East Dundee",z:"60118",d:20.0,ph:"847-428-3217"},
+  {n:"Sammy's Mexican Restaurant",a:"3091 Us Hwy 20 Unit 111",c:"Elgin",z:"60124",d:20.0,ph:""},
+  {n:"Alley 64 Bar & Grill",a:"2001 N Rand Rd Suite A",c:"Palatine",z:"60074",d:20.3,ph:"847-934-6408"},
+  {n:"Lucky Location, Inc.",a:"11458 S Cicero Ave",c:"Alsip",z:"60803",d:20.3,ph:"641-275-2103"},
+  {n:"Casey's #6546 \u2013 Oswego",a:"6551 US Highway 34",c:"Oswego",z:"60543",d:20.3,ph:"630-554-0133"},
+  {n:"Jelly Cafe \u2013 Palatine",a:"795 W Dundee Rd",c:"Palatine",z:"60074",d:19.6,ph:"847-496-4077"},
+  {n:"Hooters of Joliet",a:"3301 Hennepin Dr",c:"Joliet",z:"60431",d:20.1,ph:"815-267-8602"},
+  {n:"Penny's Place \u2013 PdeCicero #504",a:"3024 S Cicero Ave",c:"Cicero",z:"60804",d:16.3,ph:"708-477-6473"},
+  {n:"Hi Bender's Inc",a:"103 S Main St",c:"Ste Marie",z:"62459",d:3.3,ph:"618-455-3461"},
+  {n:"Roxie's Gaming Cafe #2",a:"6139 W Roosevelt Rd",c:"Cicero",z:"60804",d:14.6,ph:"708-477-4355"},
+  {n:"12th St Food and Liquor, Inc",a:"6113 W Roosevelt Rd",c:"Cicero",z:"60804",d:14.6,ph:"708-477-4465"},
+  {n:"King Cobra Lounge",a:"8545 W Cermak Rd",c:"North Riverside",z:"60546",d:11.5,ph:"708-442-1313"},
+  {n:"Lucky Lions Pizza",a:"8541 W Cermak Rd",c:"North Riverside",z:"60546",d:11.5,ph:"708-377-8332"},
+  {n:"Broadview Family Restaurant",a:"2417 West Roosevelt",c:"Broadview",z:"60155",d:10.3,ph:"708-345-8660"},
+  {n:"Saddle Up @ Q Eatery and Saloon",a:"4440 Ogden Ave",c:"Aurora",z:"60504",d:10.3,ph:"630-585-8600"},
+  {n:"Dixie's Bistro",a:"1515 Butterfield Road, Unit 111",c:"Aurora",z:"60502",d:11.5,ph:"630-701-2806"},
+  {n:"Mangy Dawg's Pub #2",a:"101-103 E Irving Park Rd",c:"Roselle",z:"60172",d:9.2,ph:"224-653-9025"},
+  {n:"Elsie's Place Cafe \u2013 Justice",a:"8356 S Roberts Rd",c:"Justice",z:"60458",d:14.8,ph:"708-529-3892"},
+  {n:"Circle K #4701460 \u2013 Bridgeview",a:"8700 South Harlem Ave., Suite B",c:"Bridgeview",z:"60455",d:15.8,ph:"708-598-3198"},
+].sort((a,b)=>a.d-b.d);
+
+let sessions=[],scoutNotes=[],route=[];
+let live={startAmount:40,totalInvested:0,reloads:[],cashout:null,startTime:null,timerInt:null,location:null};
+let dashFilter='today',statsFilter='today',scoutFilter='open',selectedPriority='med';
+let jjCityFilter='All';
+let pnlChart=null,activeSessionPage='pg-start',dragSrc=null;
+
+function ls(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
+function lss(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function loadSessions(){return ls(SK)||[];}
+function saveSessions(){lss(SK,sessions);}
+function loadNotes(){return ls(NK)||[];}
+function saveNotes(){lss(NK,scoutNotes);}
+function loadRoute(){return ls(RK)||[];}
+function saveRoute(){lss(RK,route);}
+
+function fmt(n){const a=Math.abs(n);const s='$'+a.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});return n<0?'-'+s:n>0?'+'+s:'$0';}
+function fmtP(n){return '$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});}
+function fmtDur(ms){const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return[h,m,sec].map(v=>String(v).padStart(2,'0')).join(':');}
+function fmtDL(ms){if(!ms||ms<=0)return'—';const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60);if(h>0&&m>0)return h+'h '+m+'m';if(h>0)return h+'h';return m+'m';}
+function fmtDt(ts){return new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+function fmtDS(ts){return new Date(ts).toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+function getRange(f){
+  const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(f==='all')return[0,Infinity];
+  if(f==='today')return[today.getTime(),Infinity];
+  if(f==='yesterday'){const y=new Date(today);y.setDate(y.getDate()-1);return[y.getTime(),today.getTime()];}
+  if(f==='week'){const d=today.getDay(),m=new Date(today);m.setDate(today.getDate()-(d===0?6:d-1));return[m.getTime(),Infinity];}
+  if(f==='month')return[new Date(now.getFullYear(),now.getMonth(),1).getTime(),Infinity];
+  if(f==='lastmonth')return[new Date(now.getFullYear(),now.getMonth()-1,1).getTime(),new Date(now.getFullYear(),now.getMonth(),1).getTime()];
+  if(f==='ytd')return[new Date(now.getFullYear(),0,1).getTime(),Infinity];
+  return[0,Infinity];
+}
+function filterSessions(f){const[from,to]=getRange(f);return sessions.filter(s=>s.startTime>=from&&s.startTime<to);}
+
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  if(tab==='start')showPage(activeSessionPage);
+  else if(tab==='dash'){showPage('pg-dash');renderDash();}
+  else if(tab==='stats'){showPage('pg-stats');renderStats();}
+  else if(tab==='jj'){showPage('pg-jj');renderJJ();}
+  else if(tab==='scout'){showPage('pg-scout');renderScout();}
+  else if(tab==='route'){showPage('pg-route');renderRoute();}
+}
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('pages').scrollTop=0;
+  if(!['pg-dash','pg-stats','pg-jj','pg-scout','pg-route'].includes(id))activeSessionPage=id;
+}
+
+function getLocation(cb){
+  if(!navigator.geolocation){cb('GPS unavailable');return;}
+  navigator.geolocation.getCurrentPosition(p=>{live.location=p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);cb(null);},()=>{live.location=null;cb('Location unavailable');},{timeout:8000,maximumAge:30000});
+}
+function initLoc(){document.getElementById('loc-start').textContent='Locating...';getLocation(err=>{document.getElementById('loc-start').textContent=err||live.location||'Unavailable';});}
+
+function setStart(v){live.startAmount=v;document.getElementById('start-display').textContent=fmtP(v);document.querySelectorAll('#start-btns .rbtn').forEach(b=>{const bv=parseInt(b.textContent.replace(/\D/g,''));b.classList.toggle('active-start',bv===v);});}
+function setStartCustom(){const v=parseFloat(document.getElementById('start-custom').value);if(!isNaN(v)&&v>0){document.querySelectorAll('#start-btns .rbtn').forEach(b=>b.classList.remove('active-start'));live.startAmount=v;document.getElementById('start-display').textContent=fmtP(v);document.getElementById('start-custom').value='';}}
+
+function startSession(){
+  if(!live.startAmount){alert('Please set a starting bankroll.');return;}
+  live.totalInvested=live.startAmount;live.reloads=[];live.cashout=null;live.startTime=Date.now();
+  document.getElementById('ls-start').textContent=fmtP(live.startAmount);document.getElementById('ls-current').textContent=fmtP(live.startAmount);document.getElementById('ls-pnl').style.color='var(--color-text-secondary)';
+  document.getElementById('ls-pnl').textContent='$0';document.getElementById('ls-reloads').textContent='0';
+  const ci=document.getElementById('cashout-input');if(ci){ci.value='';}document.getElementById('reload-log-card').style.display='none';document.getElementById('reload-log').innerHTML='';
+  document.getElementById('loc-live').textContent=live.location||'Unavailable';
+  live.timerInt=setInterval(()=>{document.getElementById('timer').textContent=fmtDur(Date.now()-live.startTime);},1000);
+  showPage('pg-live');
+}
+function doReload(amt){const time=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});live.reloads.push({amt,time});live.totalInvested+=amt;document.getElementById('ls-current').textContent=fmtP(live.totalInvested);document.getElementById('ls-reloads').textContent=live.reloads.length;document.getElementById('reload-log').innerHTML=live.reloads.map(r=>`<div class="hist-item"><span class="hist-time">${r.time}</span><span style="font-weight:500">+${fmtP(r.amt)}</span></div>`).reverse().join('');document.getElementById('reload-log-card').style.display='block';updateLivePnl();}
+
+function showCustomReload(){
+  document.getElementById('custom-reload-popover').style.display='block';
+  setTimeout(()=>document.getElementById('reload-custom').focus(),100);
+}
+function hideCustomReload(){
+  document.getElementById('custom-reload-popover').style.display='none';
+  document.getElementById('reload-custom').value='';
+}
+function doReloadCustom(){
+  const v=parseFloat(document.getElementById('reload-custom').value);
+  if(!isNaN(v)&&v>0){doReload(v);hideCustomReload();}
+}
+
+function setCashoutFromInput(val){const v=parseFloat(val);if(!isNaN(v)&&v>=0){live.cashout=v;updateLivePnl();}else{live.cashout=null;}}
+function updateLivePnl(){if(live.cashout!==null){const pnl=live.cashout-live.totalInvested;const el=document.getElementById('ls-pnl');el.textContent=fmt(pnl);el.style.color=pnl>0?'#0f6e56':pnl<0?'#993c1d':'var(--color-text-secondary)';document.getElementById('ls-current').textContent=fmtP(live.cashout);}}
+function endSession_legacy(){const _unused=0;
+  clearInterval(live.timerInt);const dur=Date.now()-live.startTime,pnl=live.cashout-live.totalInvested;
+  sessions.unshift({startTime:live.startTime,totalInvested:live.totalInvested,cashout:live.cashout,pnl,duration:dur,reloadCount:live.reloads.length,reloads:live.reloads,location:live.location||''});saveSessions();
+  const res=document.getElementById('sum-result');res.textContent=(pnl>=0?'+':'')+fmtP(Math.abs(pnl));res.style.color=pnl>=0?'#0f6e56':'#993c1d';
+  document.getElementById('sum-dur').textContent=fmtDur(dur);document.getElementById('sum-start').textContent=fmtP(live.startAmount);document.getElementById('sum-reloads').textContent=live.reloads.length;document.getElementById('sum-invested').textContent=fmtP(live.totalInvested);document.getElementById('sum-cashout').textContent=fmtP(live.cashout);document.getElementById('sum-loc').textContent=live.location||'—';
+  if(live.reloads.length>0){document.getElementById('sum-reload-list').innerHTML=live.reloads.map(r=>`<div class="hist-item"><span class="hist-time">${r.time}</span><span style="font-weight:500">+${fmtP(r.amt)}</span></div>`).join('');document.getElementById('sum-reloads-card').style.display='block';}else{document.getElementById('sum-reloads-card').style.display='none';}
+  showPage('pg-summary');
+}
+function newSession(){live={startAmount:40,totalInvested:0,reloads:[],cashout:null,startTime:null,timerInt:null,location:live.location};document.getElementById('start-display').textContent='$40';document.getElementById('start-custom').value='';document.getElementById('timer').textContent='00:00:00';document.querySelectorAll('#start-btns .rbtn').forEach(b=>{b.classList.toggle('active-start',b.textContent.trim()==='$40');});initLoc();showPage('pg-start');}
+
+function renderDash(){
+  const filtered=filterSessions(dashFilter),n=filtered.length;
+  document.getElementById('dash-count').textContent=n+' session'+(n!==1?'s':'');
+  if(n===0){['d-pnl','d-wr','d-count','d-time','d-avg','d-invested'].forEach(id=>{const el=document.getElementById(id);el.textContent='—';el.className='val';});document.getElementById('d-wr-bar').style.width='0%';if(pnlChart){pnlChart.destroy();pnlChart=null;}document.getElementById('dash-sessions').innerHTML='<div class="empty">No sessions in this period</div>';return;}
+  const totalPnl=filtered.reduce((a,s)=>a+s.pnl,0),wins=filtered.filter(s=>s.pnl>0).length,wr=Math.round(wins/n*100);
+  const totalDur=filtered.reduce((a,s)=>a+(s.duration||0),0),totalInv=filtered.reduce((a,s)=>a+s.totalInvested,0),avg=Math.round(totalPnl/n);
+  const pe=document.getElementById('d-pnl');pe.textContent=fmt(totalPnl);pe.className='val '+(totalPnl>0?'pos':totalPnl<0?'neg':'');
+  document.getElementById('d-wr').textContent=wr+'%';document.getElementById('d-wr-bar').style.width=wr+'%';document.getElementById('d-count').textContent=n;document.getElementById('d-time').textContent=fmtDL(totalDur)||'—';
+  const ae=document.getElementById('d-avg');ae.textContent=fmt(avg);ae.className='val '+(avg>0?'pos':avg<0?'neg':'');document.getElementById('d-invested').textContent=fmtP(totalInv);
+  const sorted=[...filtered].sort((a,b)=>a.startTime-b.startTime);let run=0;
+  const labels=sorted.map(s=>{const d=new Date(s.startTime);return(d.getMonth()+1)+'/'+(d.getDate());});
+  const data=sorted.map(s=>{run+=s.pnl;return run;});const lineColor=data[data.length-1]>=0?'#1d9e75':'#d85a30';
+  const ctx=document.getElementById('pnl-chart');if(pnlChart)pnlChart.destroy();
+  pnlChart=new Chart(ctx,{type:'line',data:{labels,datasets:[{data,borderColor:lineColor,borderWidth:2,pointRadius:n>20?0:3,pointBackgroundColor:lineColor,fill:false,tension:0.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>(c.raw>=0?'+':'')+fmtP(c.raw)}}},scales:{x:{ticks:{font:{size:10},color:'#888780',maxTicksLimit:6,autoSkip:true},grid:{display:false},border:{display:false}},y:{ticks:{font:{size:10},color:'#888780',callback:v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString()},grid:{color:'rgba(136,135,128,0.15)'},border:{display:false}}}}});
+  document.getElementById('dash-sessions').innerHTML=[...filtered].sort((a,b)=>b.startTime-a.startTime).map((s,i)=>{
+    const pnl=s.pnl,cls=pnl>0?'pos':pnl<0?'neg':'';
+    const idx=sessions.indexOf(s);
+    const agoStr=timeAgo(s.startTime+(s.duration||0));
+    const durStr=fmtDL(s.duration||0);
+    return`<div class="sess-row" onclick="openDetail(${idx})" style="cursor:pointer">
+      <div>
+        <div class="sess-date">${fmtDt(s.startTime)}</div>
+        <div class="sess-sub">${agoStr}${durStr?'  ·  '+durStr:''}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="sess-pnl ${cls}">${fmt(pnl)}</div>
+        <div class="sess-detail">${fmtP(s.totalInvested)} in · ${fmtP(s.cashout)} out</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderStats(){
+  const filtered=filterSessions(statsFilter),n=filtered.length;
+  const periodLabels={all:'All time',today:'Today',yesterday:'Yesterday',week:'This week',month:'This month',lastmonth:'Last month',ytd:'Year to date'};
+  document.getElementById('stats-period').textContent=periodLabels[statsFilter];
+  if(n===0){document.getElementById('st-profit').textContent='—';document.getElementById('st-profit').className='hero-val';document.getElementById('st-profit-sub').textContent='No sessions recorded';['st-sessions','st-hourly','st-winrate','st-totaldur','st-avgdur','st-longest','st-shortest','st-invested','st-cashout','st-avginv','st-reloads'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('st-bigwin').textContent='—';document.getElementById('st-bigwin-date').textContent='—';document.getElementById('st-bigloss').textContent='—';document.getElementById('st-bigloss-date').textContent='—';document.getElementById('st-streak').innerHTML='<span style="font-size:12px;color:var(--color-text-tertiary)">No sessions yet</span>';return;}
+  const totalPnl=filtered.reduce((a,s)=>a+s.pnl,0),wins=filtered.filter(s=>s.pnl>0).length,wr=Math.round(wins/n*100);
+  const totalDur=filtered.reduce((a,s)=>a+(s.duration||0),0),totalInv=filtered.reduce((a,s)=>a+s.totalInvested,0),totalCashout=filtered.reduce((a,s)=>a+s.cashout,0),totalReloads=filtered.reduce((a,s)=>a+s.reloadCount,0);
+  const hourlyRate=totalDur>0?Math.round(totalPnl/(totalDur/3600000)):0;
+  const withDur=filtered.filter(s=>s.duration>0),longest=withDur.length?Math.max(...withDur.map(s=>s.duration)):0,shortest=withDur.length?Math.min(...withDur.map(s=>s.duration)):0;
+  const pnls=filtered.map(s=>s.pnl),maxWin=Math.max(...pnls),maxLoss=Math.min(...pnls);
+  const bigWinS=filtered.find(s=>s.pnl===maxWin),bigLossS=filtered.find(s=>s.pnl===maxLoss);
+  const pe=document.getElementById('st-profit');pe.textContent=(totalPnl>=0?'+':'')+fmtP(Math.abs(totalPnl));pe.className='hero-val '+(totalPnl>0?'pos':totalPnl<0?'neg':'');
+  document.getElementById('st-profit-sub').textContent=n+' session'+(n!==1?'s':'')+' · '+fmtDL(totalDur)+' played';
+  document.getElementById('st-sessions').textContent=n;const he=document.getElementById('st-hourly');he.textContent=fmt(hourlyRate)+'/hr';he.className='val '+(hourlyRate>0?'pos':hourlyRate<0?'neg':'');
+  document.getElementById('st-winrate').textContent=wr+'%';document.getElementById('st-totaldur').textContent=fmtDL(totalDur)||'—';document.getElementById('st-avgdur').textContent=fmtDL(Math.round(totalDur/n))||'—';document.getElementById('st-longest').textContent=fmtDL(longest)||'—';document.getElementById('st-shortest').textContent=fmtDL(shortest)||'—';
+  document.getElementById('st-invested').textContent=fmtP(totalInv);document.getElementById('st-cashout').textContent=fmtP(totalCashout);document.getElementById('st-avginv').textContent=fmtP(Math.round(totalInv/n));document.getElementById('st-reloads').textContent=totalReloads;
+  document.getElementById('st-bigwin').textContent=maxWin>=0?'+'+fmtP(maxWin):fmtP(maxWin);document.getElementById('st-bigwin-date').textContent=bigWinS?fmtDS(bigWinS.startTime):'—';
+  document.getElementById('st-bigloss').textContent=maxLoss<0?'-'+fmtP(Math.abs(maxLoss)):fmtP(maxLoss);document.getElementById('st-bigloss-date').textContent=bigLossS?fmtDS(bigLossS.startTime):'—';
+  const recent=[...filtered].sort((a,b)=>b.startTime-a.startTime).slice(0,20);
+  document.getElementById('st-streak').innerHTML=recent.map(s=>`<div class="dot ${s.pnl>0?'w':'l'}"></div>`).join('');
+}
+
+document.getElementById('dash-filters').addEventListener('click',e=>{const b=e.target.closest('.fbtn');if(!b)return;document.querySelectorAll('#dash-filters .fbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');dashFilter=b.dataset.f;renderDash();});
+document.getElementById('stats-filters').addEventListener('click',e=>{const b=e.target.closest('.fbtn');if(!b)return;document.querySelectorAll('#stats-filters .fbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');statsFilter=b.dataset.f;renderStats();});
+document.getElementById('scout-filters').addEventListener('click',e=>{const b=e.target.closest('.fbtn');if(!b)return;document.querySelectorAll('#scout-filters .fbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');scoutFilter=b.dataset.sf;renderScout();});
+
+function scoutedKeys(){return new Set(scoutNotes.map(n=>n.jjKey).filter(Boolean));}
+
+function renderJJ(){
+  const search=(document.getElementById('jj-search')?.value||'').toLowerCase();
+  const cities=['All',...new Set(JJ_LOCS.map(l=>l.c))];
+  document.getElementById('jj-city-row').innerHTML=cities.map(c=>`<button class="fbtn ${c===jjCityFilter?'active':''}" onclick="setJJCity('${c.replace(/'/g,"\\\'")}')">${c}</button>`).join('');
+  const scouted=scoutedKeys();
+  let filtered=JJ_LOCS.filter(l=>{
+    if(jjCityFilter!=='All'&&l.c!==jjCityFilter)return false;
+    if(search&&!l.n.toLowerCase().includes(search)&&!l.c.toLowerCase().includes(search)&&!l.a.toLowerCase().includes(search))return false;
+    return true;
+  });
+  document.getElementById('jj-header-count').textContent=filtered.length+' shown';
+  document.getElementById('jj-count-bar').textContent=`Showing ${filtered.length} of ${JJ_LOCS.length} locations`;
+  document.getElementById('jj-list').innerHTML=filtered.map(l=>{
+    const key=l.n+'|'+l.a;const isScouted=scouted.has(key);
+    const idx=JJ_LOCS.indexOf(l);
+    return`<div class="jj-card">
+      <div class="jj-name">${l.n}</div>
+      <div class="jj-addr">${l.a}, ${l.c} ${l.z}</div>
+      <div class="jj-meta"><span>${l.d} mi</span>${l.ph?`<span>· ${l.ph}</span>`:''}</div>
+      <div class="jj-btns">
+        <div class="jj-btn scout ${isScouted?'scouted':''}" onclick="jjScout(${idx})">${isScouted?'✓ In Scout':'+ Scout'}</div>
+        <div class="jj-btn" onclick="jjRoute(${idx})">+ Route</div>
+        <div class="jj-btn" onclick="jjMaps('${l.n.replace(/'/g,'`')}','${(l.a+', '+l.c+' '+l.z).replace(/'/g,'`')}')">Directions</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function setJJCity(c){jjCityFilter=c;renderJJ();}
+function jjScout(idx){const l=JJ_LOCS[idx];if(!l)return;const key=l.n+'|'+l.a;if(scoutNotes.find(n=>n.jjKey===key)){alert('Already in Scout notes.');return;}scoutNotes.unshift({id:Date.now(),venue:l.n,address:l.a+', '+l.c+', IL '+l.z,notes:'',priority:'med',done:false,createdAt:Date.now(),jjKey:key,dist:l.d});saveNotes();renderJJ();}
+function jjRoute(idx){const l=JJ_LOCS[idx];if(!l)return;if(route.find(s=>s.name===l.n&&s.address===l.a)){alert('Already in route.');return;}route.push({id:Date.now(),name:l.n,address:l.a+', '+l.c+', IL '+l.z});saveRoute();alert(l.n+' added to route!');}
+function jjMaps(name,addr){window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+' '+addr),'_blank');}
+
+function setPriority(p){selectedPriority=p;document.querySelectorAll('.priority-btn').forEach(b=>{b.className='priority-btn';if(b.dataset.p===p)b.classList.add('active-'+p);});}
+function saveScoutNote(){
+  const venue=document.getElementById('sc-venue').value.trim();if(!venue){alert('Please enter a venue name.');return;}
+  const address=document.getElementById('sc-address').value.trim();const notes=document.getElementById('sc-notes').value.trim();
+  scoutNotes.unshift({id:Date.now(),venue,address,notes,priority:selectedPriority,done:false,createdAt:Date.now()});saveNotes();
+  document.getElementById('sc-venue').value='';document.getElementById('sc-address').value='';document.getElementById('sc-notes').value='';
+  selectedPriority='med';document.querySelectorAll('.priority-btn').forEach(b=>{b.className='priority-btn';if(b.dataset.p==='med')b.classList.add('active-med');});
+  document.getElementById('scout-filters').querySelector('[data-sf="open"]').click();renderScout();
+}
+function toggleNoteDone(id){const n=scoutNotes.find(n=>n.id===id);if(!n)return;n.done=!n.done;if(n.done)n.visitedAt=Date.now();else delete n.visitedAt;saveNotes();renderScout();}
+function deleteNote(id){scoutNotes=scoutNotes.filter(n=>n.id!==id);saveNotes();renderScout();}
+function renderScout(){
+  let filtered=scoutNotes;
+  if(scoutFilter==='open')filtered=scoutNotes.filter(n=>!n.done);
+  else if(scoutFilter==='done')filtered=scoutNotes.filter(n=>n.done);
+  const open=scoutNotes.filter(n=>!n.done).length;
+  document.getElementById('scout-count').textContent=open>0?open+' to visit':'';
+  const po={high:0,med:1,low:2};
+  filtered=[...filtered].sort((a,b)=>!a.done&&b.done?-1:a.done&&!b.done?1:(po[a.priority]||1)-(po[b.priority]||1));
+  const list=document.getElementById('scout-list');
+  if(filtered.length===0){list.innerHTML='<div class="empty">'+(scoutFilter==='open'?'No locations to visit yet — add one above':scoutFilter==='done'?'No visited locations yet':'No scout notes yet')+'</div>';return;}
+  list.innerHTML=filtered.map(n=>{
+    const pl={low:'Low',med:'Med',high:'High'}[n.priority]||'Med';
+    const chips=[n.jjKey&&'<span class="chip jj">J&J</span>',n.dist&&`<span class="chip">${n.dist} mi</span>`].filter(Boolean).join('');
+    const ds=n.done&&n.visitedAt?'Visited '+fmtDS(n.visitedAt):'Added '+fmtDS(n.createdAt);
+    return`<div class="note-card ${n.done?'checked':''}">
+      <div class="note-header"><div class="note-venue">${n.venue}</div><span class="nbadge ${n.priority}">${pl}</span></div>
+      ${n.address?`<div style="font-size:11px;color:var(--color-text-secondary);margin-bottom:4px">${n.address}</div>`:''}
+      ${chips?`<div class="note-chips">${chips}</div>`:''}
+      ${n.notes?`<div class="note-memo">${n.notes}</div>`:''}
+      <div class="note-footer"><span class="note-date">${ds}</span><div class="note-actions"><button class="note-check-btn ${n.done?'done':''}" onclick="toggleNoteDone(${n.id})">${n.done?'✓ Visited':'Mark visited'}</button><button class="note-del-btn" onclick="deleteNote(${n.id})">×</button></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderRoute(){
+  const sel=document.getElementById('route-scout-select');
+  const openNotes=scoutNotes.filter(n=>!n.done&&n.address);
+  sel.innerHTML='<option value="">— From scout notes —</option>'+openNotes.map((n,i)=>`<option value="${i}">${n.venue}</option>`).join('');
+  document.getElementById('route-stop-count').textContent=route.length>0?route.length+' stop'+(route.length!==1?'s':''):'';
+  const summary=document.getElementById('route-summary'),actions=document.getElementById('route-actions');
+  if(route.length>=2){summary.style.display='flex';actions.style.display='flex';}else{summary.style.display='none';actions.style.display='none';}
+  document.getElementById('rs-stops').textContent=route.length;
+  const estM=route.length>1?(route.length-1)*12:0;
+  document.getElementById('rs-time').textContent=estM>0?(estM>=60?Math.floor(estM/60)+'h '+(estM%60>0?estM%60+'m':''):estM+'m'):'—';
+  document.getElementById('rs-dist').textContent=route.length>1?((route.length-1)*4.5).toFixed(0)+' mi':'—';
+  const list=document.getElementById('route-list');
+  if(route.length===0){list.innerHTML='<div class="empty" style="padding:16px 0">Add stops above to build your route</div>';return;}
+  list.innerHTML='';
+  route.forEach((stop,i)=>{
+    const div=document.createElement('div');div.className='route-stop';div.draggable=true;div.dataset.idx=i;
+    const badge=i===0?'<span class="tbadge" style="background:#e1f5ee;color:#085041">Start</span>':`<span class="tbadge">~${8+Math.round(Math.random()*7)} min</span>`;
+    div.innerHTML=`<div class="drag-handle">⠿</div><div class="stop-num">${i+1}</div><div class="stop-info"><div class="stop-name">${stop.name}</div><div class="stop-addr">${stop.address||'—'}</div></div><div style="text-align:right;flex-shrink:0">${badge}<br><button onclick="removeStop(${i})" style="font-size:10px;color:var(--color-text-tertiary);background:none;border:none;cursor:pointer;margin-top:3px">Remove</button></div>`;
+    div.addEventListener('dragstart',e=>{dragSrc=i;div.classList.add('dragging');e.dataTransfer.effectAllowed='move';});
+    div.addEventListener('dragend',()=>{div.classList.remove('dragging');document.querySelectorAll('.route-stop').forEach(s=>s.classList.remove('drag-over'));});
+    div.addEventListener('dragover',e=>{e.preventDefault();document.querySelectorAll('.route-stop').forEach(s=>s.classList.remove('drag-over'));div.classList.add('drag-over');});
+    div.addEventListener('drop',e=>{e.preventDefault();if(dragSrc===null||dragSrc===i)return;const moved=route.splice(dragSrc,1)[0];route.splice(i,0,moved);saveRoute();renderRoute();dragSrc=null;});
+    list.appendChild(div);
+  });
+}
+function addStopFromScout(){const sel=document.getElementById('route-scout-select');const idx=sel.value;if(idx==='')return;const openNotes=scoutNotes.filter(n=>!n.done&&n.address);const note=openNotes[parseInt(idx)];if(!note)return;if(route.find(s=>s.id===note.id)){alert('Already in route.');return;}route.push({id:note.id,name:note.venue,address:note.address});saveRoute();renderRoute();sel.value='';}
+function addCustomStop(){const name=document.getElementById('route-custom-name').value.trim();const addr=document.getElementById('route-custom-addr').value.trim();if(!name){alert('Please enter a venue name.');return;}route.push({id:Date.now(),name,address:addr});saveRoute();renderRoute();document.getElementById('route-custom-name').value='';document.getElementById('route-custom-addr').value='';}
+function removeStop(idx){route.splice(idx,1);saveRoute();renderRoute();}
+function clearRoute(){if(confirm('Clear all stops?')){route=[];saveRoute();renderRoute();}}
+function openRouteInMaps(){if(route.length<1)return;const stops=route.map(s=>encodeURIComponent(s.address||s.name));const dest=stops.pop();const wp=stops.join('|');let url=`https://www.google.com/maps/dir/?api=1&destination=${dest}`;if(wp)url+=`&waypoints=${wp}`;url+='&travelmode=driving';window.open(url,'_blank');}
+
+function loadDemo(){
+  const now=Date.now(),day=86400000;
+  sessions=[{startTime:now,totalInvested:80,cashout:120,pnl:40,duration:5400000,reloadCount:1,reloads:[{amt:40,time:'3:30 PM'}],location:'41.8781, -87.6298'},{startTime:now-1*day,totalInvested:40,cashout:0,pnl:-40,duration:1800000,reloadCount:0,reloads:[],location:'41.8781, -87.6298'},{startTime:now-2*day,totalInvested:120,cashout:210,pnl:90,duration:7200000,reloadCount:2,reloads:[],location:'41.9032, -87.6731'},{startTime:now-4*day,totalInvested:80,cashout:20,pnl:-60,duration:3600000,reloadCount:1,reloads:[],location:'41.8781, -87.6298'},{startTime:now-6*day,totalInvested:40,cashout:130,pnl:90,duration:5400000,reloadCount:0,reloads:[],location:'41.9032, -87.6731'},{startTime:now-9*day,totalInvested:160,cashout:80,pnl:-80,duration:9000000,reloadCount:3,reloads:[],location:'41.8781, -87.6298'},{startTime:now-12*day,totalInvested:40,cashout:95,pnl:55,duration:3600000,reloadCount:0,reloads:[],location:'41.9032, -87.6731'},{startTime:now-15*day,totalInvested:90,cashout:30,pnl:-60,duration:4500000,reloadCount:1,reloads:[],location:'41.8781, -87.6298'}];
+  saveSessions();renderDash();
+}
+
+function timeAgo(ts){
+  const diffMs=Date.now()-ts;const diffM=Math.floor(diffMs/60000);
+  if(diffM<1)return'just now ';if(diffM<60)return diffM+'m ago  ';
+  const diffH=Math.floor(diffM/60);if(diffH<24)return diffH+'h ago  ';
+  const diffD=Math.floor(diffH/24);return diffD+'d ago  ';
+}
+
+let detailIdx=null,detailEditMode=false;
+function openDetail(idx){
+  detailIdx=idx;detailEditMode=false;
+  const s=sessions[idx];if(!s)return;
+  renderDetailView(s);
+  document.getElementById('detail-edit').style.display='none';
+  document.getElementById('detail-view').style.display='block';
+  document.getElementById('detail-edit-btn').textContent='Edit';
+  showPage('pg-sess-detail');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+}
+function renderDetailView(s){
+  const pnl=s.pnl;
+  const res=document.getElementById('dv-result');
+  res.textContent=(pnl>=0?'+':'')+fmtP(Math.abs(pnl));
+  res.style.color=pnl>=0?'#0f6e56':'#993c1d';
+  document.getElementById('dv-date').textContent=fmtDt(s.startTime);
+  document.getElementById('dv-buyin').textContent=fmtP(s.totalInvested);
+  document.getElementById('dv-cashout').textContent=fmtP(s.cashout);
+  const pe=document.getElementById('dv-profit');pe.textContent=fmt(pnl);pe.style.color=pnl>=0?'#0f6e56':'#993c1d';
+  document.getElementById('dv-duration').textContent=fmtDL(s.duration||0)||'—';
+  const hrs=(s.duration||0)/3600000;const hourly=hrs>0?Math.round(pnl/hrs):0;
+  const he=document.getElementById('dv-hourly');he.textContent=fmt(hourly)+'/hr';he.style.color=hourly>=0?'#0f6e56':'#993c1d';
+  document.getElementById('dv-location').textContent=s.location||'—';
+}
+function closeDetail(){
+  showPage('pg-dash');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='dash'));
+  renderDash();
+}
+function toggleEdit(){
+  detailEditMode=!detailEditMode;
+  const s=sessions[detailIdx];if(!s)return;
+  if(detailEditMode){
+    document.getElementById('detail-view').style.display='none';
+    document.getElementById('detail-edit').style.display='flex';
+    document.getElementById('detail-edit-btn').textContent='Cancel';
+    document.getElementById('edit-buyin').value=s.totalInvested;
+    document.getElementById('edit-cashout').value=s.cashout;
+    document.getElementById('edit-location').value=s.location||'';
+    const toLocal=ts=>{const d=new Date(ts);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);};
+    document.getElementById('edit-start').value=toLocal(s.startTime);
+    const endTs=s.startTime+(s.duration||0);
+    document.getElementById('edit-end').value=toLocal(endTs);
+  } else {
+    document.getElementById('detail-edit').style.display='none';
+    document.getElementById('detail-view').style.display='block';
+    document.getElementById('detail-edit-btn').textContent='Edit';
+  }
+}
+function saveEdit(){
+  const s=sessions[detailIdx];if(!s)return;
+  const buyin=parseFloat(document.getElementById('edit-buyin').value);
+  const cashout=parseFloat(document.getElementById('edit-cashout').value);
+  const startVal=document.getElementById('edit-start').value;
+  const endVal=document.getElementById('edit-end').value;
+  const loc=document.getElementById('edit-location').value.trim();
+  if(isNaN(buyin)||isNaN(cashout)){alert('Please enter valid amounts.');return;}
+  s.totalInvested=buyin;s.cashout=cashout;s.pnl=cashout-buyin;s.location=loc;
+  if(startVal){s.startTime=new Date(startVal).getTime();}
+  if(endVal&&startVal){s.duration=new Date(endVal).getTime()-new Date(startVal).getTime();}
+  saveSessions();
+  renderDetailView(s);
+  toggleEdit();
+}
+function deleteSession(){
+  if(!confirm('Delete this session?'))return;
+  sessions.splice(detailIdx,1);saveSessions();
+  closeDetail();
+}
+
+
+// ── END SESSION SHEET ──────────────────────────────────────────────────────
+let sheetEndTime = null;
+
+function openEndSheet(){
+  sheetEndTime = new Date();
+  // Set date/time pills
+  updateSheetDatePills(sheetEndTime);
+  document.getElementById('sheet-cashout').value='';
+  document.getElementById('sheet-note').value='';
+  document.getElementById('sheet-overlay').classList.add('open');
+  document.getElementById('end-sheet').classList.add('open');
+  setTimeout(()=>document.getElementById('sheet-cashout').focus(),400);
+}
+function closeSheet(){
+  document.getElementById('sheet-overlay').classList.remove('open');
+  document.getElementById('end-sheet').classList.remove('open');
+}
+function updateSheetDatePills(dt){
+  document.getElementById('sheet-date-btn').textContent=dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  document.getElementById('sheet-time-btn').textContent=dt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  // sync hidden input
+  const local=new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  document.getElementById('sheet-datetime-hidden').value=local;
+}
+function editEndDate(){
+  const inp=document.getElementById('sheet-datetime-hidden');
+  inp.type='date';inp.style.cssText='position:fixed;top:50%;left:50%;opacity:.01;width:1px;height:1px';
+  inp.focus();inp.click();
+  inp.onchange=()=>{
+    if(inp.value){
+      const[y,m,d]=inp.value.split('-').map(Number);
+      sheetEndTime=new Date(sheetEndTime);sheetEndTime.setFullYear(y,m-1,d);
+      updateSheetDatePills(sheetEndTime);
+    }
+    inp.type='datetime-local';inp.style.cssText='position:absolute;opacity:0;pointer-events:none;width:1px;height:1px';
+  };
+}
+function editEndTime(){
+  const inp=document.getElementById('sheet-datetime-hidden');
+  inp.type='time';inp.style.cssText='position:fixed;top:50%;left:50%;opacity:.01;width:1px;height:1px';
+  inp.focus();inp.click();
+  inp.onchange=()=>{
+    if(inp.value){
+      const[h,min]=inp.value.split(':').map(Number);
+      sheetEndTime=new Date(sheetEndTime);sheetEndTime.setHours(h,min);
+      updateSheetDatePills(sheetEndTime);
+    }
+    inp.type='datetime-local';inp.style.cssText='position:absolute;opacity:0;pointer-events:none;width:1px;height:1px';
+  };
+}
+function confirmEndSession(){
+  const rawVal=document.getElementById('sheet-cashout').value.trim();
+  const parsed=parseFloat(rawVal);
+  if(rawVal===''||isNaN(parsed)||parsed<0){alert('Please enter a cash-out amount.');return;}
+  live.cashout=parsed;
+  const note=document.getElementById('sheet-note').value.trim();
+  const endTs=sheetEndTime?sheetEndTime.getTime():Date.now();
+  clearInterval(live.timerInt);
+  const dur=endTs-live.startTime;
+  const pnl=live.cashout-live.totalInvested;
+  sessions.unshift({startTime:live.startTime,totalInvested:live.totalInvested,cashout:live.cashout,pnl,duration:dur,reloadCount:live.reloads.length,reloads:live.reloads,location:live.location||'',note:note});
+  saveSessions();
+  closeSheet();
+  // Show summary
+  const res=document.getElementById('sum-result');
+  res.textContent=(pnl>=0?'+':'')+fmtP(Math.abs(pnl));res.style.color=pnl>=0?'#0f6e56':'#993c1d';
+  document.getElementById('sum-dur').textContent=fmtDur(dur);
+  document.getElementById('sum-start').textContent=fmtP(live.startAmount);
+  document.getElementById('sum-reloads').textContent=live.reloads.length;
+  document.getElementById('sum-invested').textContent=fmtP(live.totalInvested);
+  document.getElementById('sum-cashout').textContent=fmtP(live.cashout);
+  document.getElementById('sum-loc').textContent=live.location||'—';
+  if(live.reloads.length>0){document.getElementById('sum-reload-list').innerHTML=live.reloads.map(r=>`<div class="hist-item"><span class="hist-time">${r.time}</span><span style="font-weight:500">+${fmtP(r.amt)}</span></div>`).join('');document.getElementById('sum-reloads-card').style.display='block';}
+  else{document.getElementById('sum-reloads-card').style.display='none';}
+  showPage('pg-summary');
+}
+function abandonSession(){
+  if(!confirm('Discard this session without saving?'))return;
+  clearInterval(live.timerInt);closeSheet();
+  live={startAmount:40,totalInvested:0,reloads:[],cashout:null,startTime:null,timerInt:null,location:live.location};
+  document.getElementById('start-display').textContent='$40';document.getElementById('start-custom').value='';document.getElementById('timer').textContent='00:00:00';
+  document.querySelectorAll('#start-btns .rbtn').forEach(b=>{b.classList.toggle('active-start',b.textContent.trim()==='$40');});
+  initLoc();showPage('pg-start');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='start'));
+}
+function correctBankroll(){
+  const v=parseFloat(document.getElementById('correct-input').value);
+  if(isNaN(v)||v<0){alert('Enter a valid amount.');return;}
+  live.totalInvested=v;
+  document.getElementById('ls-current').textContent=fmtP(v);
+  document.getElementById('correct-input').value='';
+  // recalc P&L display if cashout set
+  updateLivePnl();
+}
+// ── END SHEET JS ────────────────────────────────────────────────────────────
+
+
+// ── LOCATION LOOKUP ON START SCREEN ─────────────────────────────────────────
+const GKEY_PLACES = 'AIzaSyAKR0iXnBan66mAY1817jw6fgYzjrcZiXY';
+let placesAC = null, placesACLoaded = false, placesACLoading = false;
+let selectedLocationName = '';
+let acSessionToken = null;
+
+function loadPlacesAPI(cb) {
+  if (placesACLoaded) { cb(); return; }
+  if (placesACLoading) { setTimeout(()=>loadPlacesAPI(cb), 200); return; }
+  placesACLoading = true;
+  window._placesACReady = function() {
+    placesACLoaded = true; placesACLoading = false;
+    if (typeof google !== 'undefined' && google.maps && google.maps.places) {
+      acSessionToken = new google.maps.places.AutocompleteSessionToken();
+    }
+    cb();
+  };
+  const s = document.createElement('script');
+  s.src = `https://maps.googleapis.com/maps/api/js?key=${GKEY_PLACES}&libraries=places&callback=_placesACReady`;
+  document.head.appendChild(s);
+}
+
+function gpsLookup() {
+  const btn = document.querySelector('button[onclick="gpsLookup()"]');
+  const origText = btn ? btn.innerHTML : '';
+  if (btn) btn.innerHTML = '<span style="color:var(--color-text-secondary);font-size:13px">Locating...</span>';
+  navigator.geolocation.getCurrentPosition(pos => {
+    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    // Reverse geocode to get business name
+    loadPlacesAPI(() => {
+      const geocoder = new google.maps.Geocoder();
+      geocoder.geocode({location: {lat, lng}}, (results, status) => {
+        if (btn) btn.innerHTML = origText;
+        if (status === 'OK' && results[0]) {
+          const name = results[0].formatted_address;
+          setSelectedLocation(name, lat + ', ' + lng);
+        } else {
+          setSelectedLocation(lat.toFixed(5) + ', ' + lng.toFixed(5), lat + ', ' + lng);
+        }
+      });
+      // Also try nearby search for business name
+      const map = new google.maps.Map(document.createElement('div'), {center: {lat,lng}, zoom:15});
+      const svc = new google.maps.places.PlacesService(map);
+      svc.nearbySearch({location: {lat,lng}, radius: 50, rankBy: google.maps.places.RankBy.DISTANCE}, (results, status) => {
+        if (status === google.maps.places.PlacesServiceStatus.OK && results && results[0]) {
+          setSelectedLocation(results[0].name, lat + ', ' + lng);
+        }
+      });
+    });
+    live.location = lat.toFixed(5) + ', ' + lng.toFixed(5);
+    document.getElementById('loc-start').textContent = lat.toFixed(5) + ', ' + lng.toFixed(5);
+  }, () => {
+    if (btn) btn.innerHTML = origText;
+    alert('Could not get location. Check Location permissions in Settings.');
+  }, {timeout: 8000});
+}
+
+let acTimer = null;
+function onPlaceSearchInput(val) {
+  clearTimeout(acTimer);
+  const box = document.getElementById('place-suggestions');
+  if (!val || val.length < 2) { box.style.display = 'none'; return; }
+  acTimer = setTimeout(() => {
+    loadPlacesAPI(() => {
+      const svc = new google.maps.places.AutocompleteService();
+      svc.getPlacePredictions({
+        input: val,
+        sessionToken: acSessionToken,
+        componentRestrictions: {country: 'us'},
+        location: new google.maps.LatLng(41.878, -88.0),
+        radius: 80000
+      }, (predictions, status) => {
+        box.innerHTML = '';
+        if (status !== google.maps.places.PlacesServiceStatus.OK && status !== 'OK') {
+          box.style.display = 'none'; return;
+        }
+        if (!predictions || predictions.length === 0) { box.style.display = 'none'; return; }
+        predictions.slice(0, 5).forEach(p => {
+          const div = document.createElement('div');
+          div.style.cssText = 'padding:10px 12px;font-size:13px;cursor:pointer;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary)';
+          div.innerHTML = `<div style="font-weight:500">${p.structured_formatting.main_text}</div><div style="font-size:11px;color:var(--color-text-tertiary)">${p.structured_formatting.secondary_text||''}</div>`;
+          div.addEventListener('touchstart', () => div.style.background = 'var(--color-background-secondary)');
+          div.addEventListener('touchend', () => {
+            div.style.background = '';
+            selectPrediction(p);
+          });
+          div.onclick = () => selectPrediction(p);
+          box.appendChild(div);
+        });
+        box.style.display = 'block';
+      });
+    });
+  }, 300);
+}
+
+function selectPrediction(p) {
+  document.getElementById('place-search-input').value = '';
+  document.getElementById('place-suggestions').style.display = 'none';
+  // Get place details for address
+  loadPlacesAPI(() => {
+    acSessionToken = new google.maps.places.AutocompleteSessionToken();
+    const map = new google.maps.Map(document.createElement('div'), {center: {lat:41.878,lng:-88.0}, zoom:12});
+    const svc = new google.maps.places.PlacesService(map);
+    svc.getDetails({placeId: p.place_id, fields: ['name','formatted_address','geometry']}, (place, status) => {
+      if (status === google.maps.places.PlacesServiceStatus.OK && place) {
+        const displayName = place.name || p.structured_formatting.main_text;
+        const addr = place.formatted_address || p.description || '';
+        const loc = place.geometry ? place.geometry.location.lat().toFixed(5)+', '+place.geometry.location.lng().toFixed(5) : '';
+        setSelectedLocation(displayName + ' — ' + addr, loc || addr);
+      } else {
+        setSelectedLocation(p.structured_formatting.main_text, p.description);
+      }
+    });
+  });
+}
+
+function setSelectedLocation(displayName, locationValue) {
+  selectedLocationName = displayName;
+  live.location = locationValue || displayName;
+  document.getElementById('loc-start').textContent = displayName;
+  document.getElementById('loc-live').textContent = displayName;
+  const el = document.getElementById('selected-location-name');
+  el.textContent = '📍 ' + displayName;
+  el.style.display = 'block';
+}
+// ── END LOCATION LOOKUP ─────────────────────────────────────────────────────
+
+sessions=loadSessions();scoutNotes=loadNotes();route=loadRoute();
+initLoc();
+</script>
+
+<!-- END SESSION SHEET -->
+<div class="sheet-overlay" id="sheet-overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="end-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-inner">
+    <div class="sheet-title">End Session</div>
+    <div class="sheet-field">
+      <div class="sheet-label">Cash-Out</div>
+      <input class="sheet-input" id="sheet-cashout" type="tel" inputmode="decimal" placeholder="$0.00" autocomplete="off"/>
+    </div>
+    <div class="sheet-divider"></div>
+    <div class="sheet-field">
+      <div class="sheet-label">End Date</div>
+      <div class="sheet-date-row">
+        <button class="date-pill" id="sheet-date-btn" onclick="editEndDate()">Apr 14, 2026</button>
+        <button class="date-pill" id="sheet-time-btn" onclick="editEndTime()">6:56 AM</button>
+      </div>
+      <input type="datetime-local" id="sheet-datetime-hidden" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px"/>
+    </div>
+    <div class="sheet-divider"></div>
+    <div class="sheet-field">
+      <div class="sheet-label">Note</div>
+      <textarea class="note-textarea" id="sheet-note" placeholder="Add a note..."></textarea>
+    </div>
+    <div class="sheet-actions">
+      <button class="sheet-trash" onclick="abandonSession()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button class="sheet-end-btn" onclick="confirmEndSession()">End Session</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
